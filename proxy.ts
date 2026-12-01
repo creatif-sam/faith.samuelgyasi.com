@@ -23,6 +23,7 @@ const ALLOWED_PREFIXES = [
   "/admin",
   "/dashboard",
   "/faith-analyzer",
+  "/leaders-gift",
 ];
 
 export async function proxy(request: NextRequest) {
