@@ -172,7 +172,7 @@ export default function OpengraphImage() {
               Tirer mon nom →
             </div>
             <div style={{ display: "flex", marginLeft: 24, fontSize: 24, color: "rgba(245,242,234,.55)" }}>
-              100% anonyme
+              Tirage secret
             </div>
           </div>
         </div>

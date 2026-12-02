@@ -15,6 +15,9 @@ import {
   ShieldCheck,
   Undo2,
   ExternalLink,
+  Eye,
+  EyeOff,
+  ArrowRight,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useLang } from "@/lib/i18n";
@@ -32,6 +35,12 @@ type Participant = {
   id: string;
   name: string;
   drawn_at: string | null;
+};
+
+type Pair = {
+  giver: string;
+  receiver: string;
+  drawn_at: string;
 };
 
 type Access = "loading" | "guest" | "admin";
@@ -57,6 +66,8 @@ export default function ManageClient() {
   const [budget, setBudget] = useState("");
   const [date, setDate] = useState("");
   const [namesInput, setNamesInput] = useState("");
+  const [showPairs, setShowPairs] = useState(false);
+  const [pairs, setPairs] = useState<Pair[]>([]);
 
   const load = useCallback(async () => {
     const { data: ev } = await db
@@ -80,6 +91,20 @@ export default function ManageClient() {
       setPeople([]);
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const loadPairs = useCallback(async (eventId: string) => {
+    const { data, error } = await db.rpc("leaders_gift_pairs", { p_event_id: eventId });
+    if (error) {
+      toast.error(error.message);
+      setShowPairs(false);
+      return;
+    }
+    setPairs((data ?? []) as Pair[]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (showPairs && event) loadPairs(event.id);
+  }, [showPairs, event, people, loadPairs]);
 
   useEffect(() => {
     (async () => {
@@ -288,8 +313,8 @@ export default function ManageClient() {
       <p className="flex items-start gap-2 font-poppins text-[13px] text-black/55 dark:text-white/55 mb-8">
         <ShieldCheck size={16} className="text-[#546cfa] shrink-0 mt-0.5" />
         {t(
-          "Anonymous: you only see who has participated — never which name they got.",
-          "Anonyme : vous voyez seulement qui a participé — jamais quel nom il ou elle a obtenu.",
+          "Leaders only ever see their own name. As organizer you can see who has participated, and reveal the full pairings below when needed.",
+          "Les leaders ne voient que leur propre nom. En tant qu'organisateur, vous voyez qui a participé et pouvez afficher toutes les paires ci-dessous si besoin.",
         )}
       </p>
 
@@ -388,6 +413,54 @@ export default function ManageClient() {
             <ExternalLink size={14} /> {t("Open the draw page", "Ouvrir la page du tirage")}
           </Link>
         </div>
+      </section>
+
+      {/* 4 — pairings (tracking) */}
+      <section className="mb-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <h2 className="font-poppins text-[13px] uppercase tracking-[.15em] text-[#546cfa]">
+            {t(`4 · Who drew whom (${drawnCount})`, `4 · Qui a tiré qui (${drawnCount})`)}
+          </h2>
+          <button className={btnGhost} onClick={() => setShowPairs((v) => !v)} disabled={!anyDrawn}>
+            {showPairs ? <EyeOff size={14} /> : <Eye size={14} />}
+            {showPairs ? t("Hide pairings", "Masquer les paires") : t("Show pairings", "Afficher les paires")}
+          </button>
+        </div>
+
+        {!anyDrawn && (
+          <p className="font-poppins text-[13px] text-black/45 dark:text-white/45">
+            {t("Nobody has drawn yet.", "Personne n'a encore tiré.")}
+          </p>
+        )}
+
+        {anyDrawn && !showPairs && (
+          <p className="font-poppins text-[13px] text-black/45 dark:text-white/45">
+            {t(
+              "Hidden so they don't show by accident on a shared screen.",
+              "Masquées pour ne pas apparaître par accident sur un écran partagé.",
+            )}
+          </p>
+        )}
+
+        {showPairs && pairs.length > 0 && (
+          <ul className="divide-y divide-black/[.06] dark:divide-white/[.06] rounded-xl border border-black/[.08] dark:border-white/[.08] overflow-hidden">
+            {pairs.map((pair) => (
+              <li key={pair.giver} className="flex flex-wrap items-center gap-3 px-4 py-3 bg-white/60 dark:bg-white/[.02]">
+                <span className="font-poppins text-[15px] text-[#1a1816] dark:text-[#f0ece4]">{pair.giver}</span>
+                <ArrowRight size={16} className="text-[#546cfa]" />
+                <span className="flex-1 font-poppins text-[15px] font-semibold text-[#1a1816] dark:text-[#f0ece4]">{pair.receiver}</span>
+                <span className="font-poppins text-[12px] text-black/40 dark:text-white/40">
+                  {new Date(pair.drawn_at).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB", {
+                    day: "numeric",
+                    month: "short",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="flex flex-wrap gap-3 pt-6 border-t border-black/[.08] dark:border-white/[.08]">
