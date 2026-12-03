@@ -1,14 +1,18 @@
 ﻿"use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/i18n/locale";
 import Breadcrumbs from "@/components/atoms/Breadcrumbs";
 import { SiteFooter } from "@/components/organisms/SiteFooter";
-import { Suspense } from "react";
-import { ClipboardCheck, CheckCircle, XCircle, AlertCircle, ArrowLeft, ArrowRight, Compass } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, Compass, Info, ListChecks, RotateCcw, Sprout } from "lucide-react";
+import { btnPrimary, btnSecondary, minutesFor, pageShell, serif } from "../shared";
+
+type Lang = "en" | "fr";
+type Opt = "A" | "B" | "C";
+const OPTS: Opt[] = ["A", "B", "C"];
 
 type FaithTest = {
   id: string;
@@ -36,7 +40,7 @@ type FaithTestQuestion = {
   option_b_fr: string;
   option_c_en: string;
   option_c_fr: string;
-  correct_option: 'A' | 'B' | 'C' | null;
+  correct_option: Opt | null;
   option_a_profile_id: string | null;
   option_b_profile_id: string | null;
   option_c_profile_id: string | null;
@@ -63,6 +67,33 @@ interface TestPageClientProps {
   profiles: FaithTestProfile[];
 }
 
+const pick = (lang: Lang, en: string | null, fr: string | null) => (lang === "fr" && fr ? fr : en) ?? "";
+const optionText = (lang: Lang, q: FaithTestQuestion, o: Opt) =>
+  o === "A" ? pick(lang, q.option_a_en, q.option_a_fr) : o === "B" ? pick(lang, q.option_b_en, q.option_b_fr) : pick(lang, q.option_c_en, q.option_c_fr);
+
+/**
+ * Records a finished test (attempt log + counter) through a database function,
+ * so visitors never write to the tables directly. A failure here must never
+ * get in the way of showing someone their result.
+ */
+async function recordTake(testId: string, score: number | null, total: number | null) {
+  try {
+    const { error } = await createClient().rpc("record_faith_test_take", {
+      p_test_id: testId,
+      p_score: score,
+      p_total: total,
+    });
+    if (error) console.warn("Could not record test attempt:", error.message);
+  } catch (err) {
+    console.warn("Could not record test attempt:", err);
+  }
+}
+
+function scrollToTop() {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+}
+
 export default function TestPageClient({ test, questions, profiles }: TestPageClientProps) {
   if (test.test_type === "reflection") {
     return <ReflectionTestClient test={test} questions={questions} profiles={profiles} />;
@@ -71,510 +102,418 @@ export default function TestPageClient({ test, questions, profiles }: TestPageCl
 }
 
 // ──────────────────────────────────────────────────────────────────────────
-// QUIZ — correct/incorrect biblical questions (original Faith Analyzer mode)
+// Shared header: breadcrumbs, type, title, description and disclaimer.
 // ──────────────────────────────────────────────────────────────────────────
-function QuizTestClient({ test, questions }: { test: FaithTest; questions: FaithTestQuestion[] }) {
+function TestHeader({ test, count, showIntro }: { test: FaithTest; count: number; showIntro: boolean }) {
   const { lang } = useLang();
-
-  const [answers, setAnswers] = useState<Record<string, 'A' | 'B' | 'C'>>({});
-  const [submitted, setSubmitted] = useState(false);
-
-  const getName = (t: FaithTest) => lang === "fr" ? t.name_fr : t.name_en;
-  const getDescription = (t: FaithTest) => lang === "fr" ? t.description_fr : t.description_en;
-  const getDisclaimer = (t: FaithTest) => lang === "fr" ? t.disclaimer_fr : t.disclaimer_en;
-  const getQuestion = (q: FaithTestQuestion) => lang === "fr" ? q.question_fr : q.question_en;
-  const getOption = (q: FaithTestQuestion, opt: 'A' | 'B' | 'C') => {
-    if (lang === "fr") {
-      return opt === 'A' ? q.option_a_fr : opt === 'B' ? q.option_b_fr : q.option_c_fr;
-    }
-    return opt === 'A' ? q.option_a_en : opt === 'B' ? q.option_b_en : q.option_c_en;
-  };
-  const getExplanation = (q: FaithTestQuestion) => lang === "fr" ? q.explanation_fr : q.explanation_en;
-
-  async function handleSubmit() {
-    if (Object.keys(answers).length !== questions.length) {
-      alert(lang === "fr" ? "Veuillez répondre à toutes les questions" : "Please answer all questions");
-      return;
-    }
-
-    const correct = questions.filter(q => answers[q.id] === q.correct_option).length;
-
-    // Save anonymous attempt
-    const supabase = createClient();
-    await supabase.from("faith_test_attempts").insert({
-      test_id: test.id,
-      score: correct,
-      total_questions: questions.length,
-    });
-
-    // Increment total_takes
-    await supabase.from("faith_tests")
-      .update({ total_takes: (test.total_takes || 0) + 1 })
-      .eq("id", test.id);
-
-    setSubmitted(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  const correct = questions.filter(q => answers[q.id] === q.correct_option).length;
-  const incorrect = Object.keys(answers).length - correct;
-  const percentage = questions.length > 0 ? Math.round((correct / questions.length) * 100) : 0;
+  const isReflection = test.test_type === "reflection";
+  const Icon = isReflection ? Compass : ListChecks;
+  const name = pick(lang, test.name_en, test.name_fr);
+  const desc = pick(lang, test.description_en, test.description_fr);
+  const disclaimer = pick(lang, test.disclaimer_en, test.disclaimer_fr);
+  const kind = isReflection
+    ? lang === "fr" ? "Réflexion" : "Reflection"
+    : lang === "fr" ? "Point d'étape biblique" : "Scripture check-in";
+  const meta = lang === "fr"
+    ? `${count} question${count === 1 ? "" : "s"} · environ ${minutesFor(count)} min`
+    : `${count} question${count === 1 ? "" : "s"} · about ${minutesFor(count)} min`;
 
   return (
     <>
-      <div className="min-h-screen bg-gradient-to-br from-white via-[#f5f3ef] to-white dark:from-[#09090d] dark:via-[#0e0f16] dark:to-[#09090d] px-5 py-10">
-        <div className="max-w-[900px] mx-auto">
-          <Breadcrumbs
-            items={[
-              { label: lang === "fr" ? "Accueil" : "Home", href: localizedHref(lang, "/") },
-              { label: lang === "fr" ? "Analyseur" : "Analyzer", href: localizedHref(lang, "/faith-analyzer") },
-              { label: getName(test) },
-            ]}
-          />
+      <Breadcrumbs
+        items={[
+          { label: lang === "fr" ? "Accueil" : "Home", href: localizedHref(lang, "/") },
+          { label: lang === "fr" ? "Analyseur de foi" : "Faith Analyzer", href: localizedHref(lang, "/faith-analyzer") },
+          { label: name },
+        ]}
+      />
+      <header className="mb-8">
+        <p className="mb-3 inline-flex items-center gap-2 text-[14px] font-medium text-[#3d54e0] dark:text-[#8b9bff]">
+          <Icon size={16} aria-hidden /> {kind}
+          <span className="font-normal text-black/50 dark:text-white/50">· {meta}</span>
+        </p>
+        <h1 className={`${serif} mb-3 text-[34px] font-semibold leading-tight sm:text-[42px]`}>{name}</h1>
+        {showIntro && desc && <p className="text-[17px] leading-relaxed text-black/70 dark:text-white/70">{desc}</p>}
+      </header>
+      {showIntro && disclaimer && (
+        <div className="mb-8 flex items-start gap-3 rounded-xl bg-[#546cfa]/[.07] p-4 text-[14px] leading-relaxed text-black/70 dark:text-white/70">
+          <Info size={18} className="mt-0.5 shrink-0 text-[#3d54e0] dark:text-[#8b9bff]" aria-hidden />
+          <p className="m-0">{disclaimer}</p>
+        </div>
+      )}
+    </>
+  );
+}
 
-          {/* Header */}
-          <div className="text-center mb-10">
-            <div className="flex justify-center mb-4">
-              <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-[#546cfa] to-[#546cfa] flex items-center justify-center shadow-[0_8px_30px_rgba(84,108,250,.4)]">
-                <ClipboardCheck size={32} className="text-[#09090d]" />
-              </div>
-            </div>
+const cardBox = "rounded-2xl border border-black/[.08] bg-white p-5 dark:border-white/[.08] dark:bg-white/[.03] sm:p-7";
 
-            <h1 className="font-poppins text-[36px] md:text-[44px] font-bold text-[#1a1816] dark:text-[#f0ece4] mb-3">
-              {getName(test)}
-            </h1>
+// One answer, styled as a selectable row. A real radio input underneath keeps
+// it keyboard- and screen-reader-friendly.
+function Choice({
+  name, value, checked, onChange, label, disabled, tone,
+}: {
+  name: string;
+  value: Opt;
+  checked: boolean;
+  onChange?: () => void;
+  label: string;
+  disabled?: boolean;
+  tone?: "picked" | "encouraged" | "neutral";
+}) {
+  const toneClass =
+    tone === "encouraged"
+      ? "border-[#546cfa]/50 bg-[#546cfa]/[.08]"
+      : tone === "picked"
+      ? "border-amber-500/50 bg-amber-500/[.08]"
+      : checked
+      ? "border-[#546cfa] bg-[#546cfa]/[.08]"
+      : "border-black/[.1] hover:border-black/25 dark:border-white/[.1] dark:hover:border-white/25";
+  return (
+    <label
+      className={`flex items-start gap-3 rounded-xl border p-4 text-[15px] leading-relaxed transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-[#546cfa]/40 ${toneClass} ${disabled ? "cursor-default" : "cursor-pointer"}`}
+    >
+      <input
+        type="radio"
+        name={name}
+        value={value}
+        checked={checked}
+        onChange={onChange}
+        disabled={disabled}
+        className="peer sr-only"
+      />
+      <span
+        aria-hidden
+        className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+          checked ? "border-[#546cfa] bg-[#546cfa]" : "border-black/30 dark:border-white/30"
+        }`}
+      >
+        {checked && <span className="h-2 w-2 rounded-full bg-white" />}
+      </span>
+      <span className="flex-1 text-black/85 dark:text-white/85">{label}</span>
+    </label>
+  );
+}
 
-            {getDescription(test) && (
-              <p className="font-poppins text-[15px] text-black/60 dark:text-white/60 leading-relaxed max-w-[650px] mx-auto">
-                {getDescription(test)}
-              </p>
-            )}
-          </div>
+// ──────────────────────────────────────────────────────────────────────────
+// SCRIPTURE CHECK-IN (quiz): each question has an answer Scripture encourages.
+// Results are framed as strengths and places to grow, never as a grade.
+// ──────────────────────────────────────────────────────────────────────────
+function QuizTestClient({ test, questions }: { test: FaithTest; questions: FaithTestQuestion[] }) {
+  const { lang } = useLang();
+  const uid = useId();
+  const [answers, setAnswers] = useState<Record<string, Opt>>({});
+  const [submitted, setSubmitted] = useState(false);
 
-          {/* Disclaimer */}
-          {getDisclaimer(test) && !submitted && (
-            <div className="mb-8 p-6 bg-[rgba(84,108,250,.08)] border border-[rgba(84,108,250,.2)] rounded-xl">
-              <div className="flex items-start gap-3">
-                <AlertCircle size={20} className="text-[#546cfa] flex-shrink-0 mt-0.5" />
-                <p className="font-poppins text-[14px] text-black/70 dark:text-white/70 leading-relaxed">
-                  {getDisclaimer(test)}
-                </p>
-              </div>
-            </div>
-          )}
+  const total = questions.length;
+  const answered = Object.keys(answers).length;
+  const strong = questions.filter((q) => answers[q.id] === q.correct_option).length;
+  const grow = total - strong;
 
-          {/* Results */}
+  const L = lang === "fr"
+    ? {
+        progress: `${answered} sur ${total} répondue${answered > 1 ? "s" : ""}`,
+        submit: "Voir ma réflexion",
+        resultEyebrow: "Votre réflexion",
+        resultTitle: grow === 0 ? "Continuez ainsi" : strong === 0 ? "Un bon point de départ" : "Des forces et de la place pour grandir",
+        summary:
+          grow === 0
+            ? `Vos ${total} réponses reflètent des habitudes que l'Écriture encourage. Continuez à marcher ainsi.`
+            : strong === 0
+            ? `Chacune de ces ${total} questions est un domaine où grandir. L'honnêteté est le premier pas, et vous l'avez fait.`
+            : `${strong} de vos ${total} réponses reflètent des habitudes que l'Écriture encourage. ${grow === 1 ? "L'autre est un domaine" : `Les ${grow} autres sont des domaines`} où grandir, et c'est tout le but de ce temps.`,
+        strengths: "Vos forces",
+        toGrow: "Où grandir",
+        badgeStrong: "Une force",
+        badgeGrow: "À faire grandir",
+        encouraged: "Ce que l'Écriture encourage",
+        yourAnswer: "Votre réponse",
+        why: "Pourquoi",
+        retake: "Recommencer",
+        more: "Autres tests",
+        journal: "Continuer avec le journal",
+      }
+    : {
+        progress: `${answered} of ${total} answered`,
+        submit: "See my reflection",
+        resultEyebrow: "Your reflection",
+        resultTitle: grow === 0 ? "Keep going" : strong === 0 ? "A good place to start" : "Strengths and room to grow",
+        summary:
+          grow === 0
+            ? `All ${total} of your answers reflect habits Scripture encourages. Keep walking this way.`
+            : strong === 0
+            ? `Each of these ${total} questions is a place to grow. Honesty is the first step, and you've taken it.`
+            : `${strong} of your ${total} answers reflect habits Scripture encourages. ${grow === 1 ? "The other is a place" : `The other ${grow} are places`} to grow, and that's what this check-in is for.`,
+        strengths: "Your strengths",
+        toGrow: "Places to grow",
+        badgeStrong: "Strength",
+        badgeGrow: "Room to grow",
+        encouraged: "What Scripture encourages",
+        yourAnswer: "Your answer",
+        why: "Why",
+        retake: "Start again",
+        more: "More check-ins",
+        journal: "Keep growing in the journal",
+      };
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (answered !== total) return;
+    setSubmitted(true);
+    scrollToTop();
+    void recordTake(test.id, strong, total);
+  }
+
+  function restart() {
+    setAnswers({});
+    setSubmitted(false);
+    scrollToTop();
+  }
+
+  return (
+    <>
+      <main className={pageShell}>
+        <div className="mx-auto max-w-[760px]">
+          <TestHeader test={test} count={total} showIntro={!submitted} />
+
           {submitted && (
-            <div className="mb-10 p-8 bg-[#f5f3ef] border border-black/[.08] dark:bg-[#0b0c12] dark:border-white/[.08] rounded-xl">
-              <h2 className="font-poppins text-[28px] font-bold text-[#1a1816] dark:text-[#f0ece4] mb-6 text-center">
-                {lang === "fr" ? "Vos Résultats" : "Your Results"}
-              </h2>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                <div className="p-5 bg-[rgba(84,108,250,.1)] border border-[rgba(84,108,250,.2)] rounded-lg text-center">
-                  <div className="text-[32px] font-bold text-[#546cfa] mb-1">{correct}</div>
-                  <div className="text-[13px] text-black/60 dark:text-white/60 font-poppins">
-                    {lang === "fr" ? "Correct" : "Correct"}
-                  </div>
+            <section className={`${cardBox} mb-8`} aria-labelledby={`${uid}-result`} role="status">
+              <p className="mb-2 text-[14px] font-medium text-[#3d54e0] dark:text-[#8b9bff]">{L.resultEyebrow}</p>
+              <h2 id={`${uid}-result`} className={`${serif} mb-3 text-[28px] font-semibold`}>{L.resultTitle}</h2>
+              <p className="mb-6 text-[16px] leading-relaxed text-black/70 dark:text-white/70">{L.summary}</p>
+              <div className="mb-6 grid gap-3 sm:grid-cols-2">
+                <div className="flex items-center gap-3 rounded-xl bg-[#546cfa]/[.08] p-4">
+                  <Check size={20} className="text-[#3d54e0] dark:text-[#8b9bff]" aria-hidden />
+                  <span className="text-[15px]"><strong className="text-[20px]">{strong}</strong> · {L.strengths}</span>
                 </div>
-
-                <div className="p-5 bg-black/[.03] border border-black/[.1] dark:bg-white/[.04] dark:border-white/[.1] rounded-lg text-center">
-                  <div className="text-[32px] font-bold text-black/40 dark:text-white/40 mb-1">{incorrect}</div>
-                  <div className="text-[13px] text-black/60 dark:text-white/60 font-poppins">
-                    {lang === "fr" ? "Incorrect" : "Incorrect"}
-                  </div>
-                </div>
-
-                <div className="p-5 bg-gradient-to-br from-[#546cfa]/10 to-[#546cfa]/5 border border-[#546cfa]/20 rounded-lg text-center">
-                  <div className="text-[32px] font-bold text-[#546cfa] mb-1">{percentage}%</div>
-                  <div className="text-[13px] text-black/60 dark:text-white/60 font-poppins">
-                    {lang === "fr" ? "Score" : "Score"}
-                  </div>
+                <div className="flex items-center gap-3 rounded-xl bg-amber-500/[.1] p-4">
+                  <Sprout size={20} className="text-amber-600 dark:text-amber-400" aria-hidden />
+                  <span className="text-[15px]"><strong className="text-[20px]">{grow}</strong> · {L.toGrow}</span>
                 </div>
               </div>
-
-              {/* Biblical principle: 2-3 witnesses */}
-              {incorrect >= 2 && (
-                <div className="p-5 bg-[rgba(84,108,250,.05)] border-l-4 border-[#546cfa] rounded">
-                  <p className="font-poppins text-[14px] text-black/70 dark:text-white/70 leading-relaxed mb-2">
-                    <em>
-                      {lang === "fr"
-                        ? "« Sur la déposition de deux ou trois témoins, une chose sera établie. » — Matthieu 18:16"
-                        : "\"By the testimony of two or three witnesses, a matter shall be established.\" — Matthew 18:16"}
-                    </em>
-                  </p>
-                  <p className="font-poppins text-[13px] text-black/60 dark:text-white/60">
-                    {lang === "fr"
-                      ? `Avec ${incorrect} domaines nécessitant une attention, cela suggère des opportunités pour la croissance spirituelle.`
-                      : `With ${incorrect} areas needing attention, this suggests opportunities for spiritual growth.`}
-                  </p>
-                </div>
-              )}
-
-              <div className="flex justify-center gap-3 mt-6">
-                <button
-                  onClick={() => {
-                    setAnswers({});
-                    setSubmitted(false);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="px-6 py-2.5 bg-black/[.05] border border-black/[.15] text-black/80 dark:bg-white/[.08] dark:border-white/[.15] dark:text-white/80 font-poppins text-[13px] font-medium rounded-lg hover:bg-black/[.08] dark:hover:bg-white/[.12] transition-all"
-                >
-                  {lang === "fr" ? "Réessayer" : "Retake Test"}
-                </button>
-                <Link
-                  href={localizedHref(lang, "/faith-analyzer")}
-                  className="px-6 py-2.5 bg-gradient-to-br from-[#546cfa] to-[#546cfa] text-[#09090d] font-poppins text-[13px] font-medium rounded-lg hover:shadow-[0_4px_20px_rgba(84,108,250,.3)] transition-all no-underline"
-                >
-                  {lang === "fr" ? "Plus de Tests" : "More Tests"}
+              <div className="flex flex-wrap gap-3">
+                <Link href={localizedHref(lang, "/blog")} className={btnPrimary}>
+                  <BookOpen size={17} aria-hidden /> {L.journal}
                 </Link>
+                <button type="button" onClick={restart} className={btnSecondary}>
+                  <RotateCcw size={16} aria-hidden /> {L.retake}
+                </button>
+                <Link href={localizedHref(lang, "/faith-analyzer")} className={btnSecondary}>{L.more}</Link>
               </div>
-            </div>
+            </section>
           )}
 
-          {/* Questions */}
-          <div className="space-y-6 mb-10">
+          <form onSubmit={handleSubmit} className="space-y-5">
             {questions.map((q, idx) => {
-              const userAnswer = answers[q.id];
-              const isCorrect = userAnswer === q.correct_option;
-              const showResult = submitted;
-
+              const picked = answers[q.id];
+              const isStrong = picked === q.correct_option;
+              const explanation = pick(lang, q.explanation_en, q.explanation_fr);
               return (
-                <div
-                  key={q.id}
-                  className={`p-6 rounded-xl border transition-all ${
-                    showResult
-                      ? isCorrect
-                        ? "bg-green-500/[.08] border-green-500/30"
-                        : userAnswer
-                        ? "bg-red-500/[.08] border-red-500/30"
-                        : "bg-black/[.02] border-black/[.08] dark:bg-white/[.02] dark:border-white/[.08]"
-                      : "bg-[#f5f3ef] border-black/[.08] dark:bg-[#0b0c12] dark:border-white/[.08]"
-                  }`}
-                >
-                  <div className="flex items-start gap-3 mb-4">
-                    <div className="w-8 h-8 rounded-lg bg-[rgba(84,108,250,.15)] border border-[rgba(84,108,250,.3)] flex items-center justify-center flex-shrink-0 font-poppins text-[14px] font-semibold text-[#546cfa]">
+                <fieldset key={q.id} className={`${cardBox} m-0 min-w-0`}>
+                  <legend className="sr-only">{`${idx + 1}. ${pick(lang, q.question_en, q.question_fr)}`}</legend>
+                  <div className="mb-4 flex items-start gap-3">
+                    <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#546cfa]/10 text-[14px] font-semibold text-[#3d54e0] dark:text-[#8b9bff]">
                       {idx + 1}
-                    </div>
-                    <p className="font-poppins text-[16px] text-black/90 dark:text-white/90 leading-relaxed flex-1 pt-0.5">
-                      {getQuestion(q)}
-                    </p>
-                    {showResult && (
-                      <div className="flex-shrink-0">
-                        {isCorrect ? (
-                          <CheckCircle size={24} className="text-green-400" />
-                        ) : userAnswer ? (
-                          <XCircle size={24} className="text-red-400" />
-                        ) : null}
-                      </div>
+                    </span>
+                    <p aria-hidden className="m-0 pt-0.5 text-[17px] font-medium leading-snug">{pick(lang, q.question_en, q.question_fr)}</p>
+                    {submitted && (
+                      <span className={`ml-auto shrink-0 rounded-full px-2.5 py-1 text-[12px] font-medium ${isStrong ? "bg-[#546cfa]/10 text-[#3d54e0] dark:text-[#8b9bff]" : "bg-amber-500/15 text-amber-700 dark:text-amber-300"}`}>
+                        {isStrong ? L.badgeStrong : L.badgeGrow}
+                      </span>
                     )}
                   </div>
-
                   <div className="space-y-2.5">
-                    {(['A', 'B', 'C'] as const).map((opt) => {
-                      const isSelected = userAnswer === opt;
-                      const isCorrectOption = q.correct_option === opt;
-                      const showCorrect = showResult && isCorrectOption;
-                      const showIncorrect = showResult && isSelected && !isCorrectOption;
-
+                    {OPTS.map((o) => {
+                      const encouraged = submitted && q.correct_option === o;
+                      const pickedOther = submitted && picked === o && !encouraged;
                       return (
-                        <button
-                          key={opt}
-                          onClick={() => !submitted && setAnswers({ ...answers, [q.id]: opt })}
-                          disabled={submitted}
-                          className={`w-full text-left p-4 rounded-lg border font-poppins text-[14px] transition-all ${
-                            showCorrect
-                              ? "bg-green-500/[.15] border-green-500/40 text-green-700 dark:text-green-100"
-                              : showIncorrect
-                              ? "bg-red-500/[.15] border-red-500/40 text-red-700 dark:text-red-100"
-                              : isSelected
-                              ? "bg-[rgba(84,108,250,.15)] border-[rgba(84,108,250,.4)] text-black/90 dark:text-white/95"
-                              : "bg-black/[.02] border-black/[.1] text-black/70 hover:bg-black/[.05] hover:border-black/[.15] dark:bg-white/[.03] dark:border-white/[.1] dark:text-white/70 dark:hover:bg-white/[.06] dark:hover:border-white/[.15]"
-                          } ${submitted ? "cursor-default" : "cursor-pointer"}`}
-                        >
-                          <div className="flex items-center gap-3">
-                            <div className={`w-7 h-7 rounded-full border-2 flex items-center justify-center flex-shrink-0 font-semibold text-[13px] ${
-                              showCorrect
-                                ? "border-green-400 bg-green-400 text-[#09090d]"
-                                : showIncorrect
-                                ? "border-red-400 bg-red-400 text-[#09090d]"
-                                : isSelected
-                                ? "border-[#546cfa] bg-[#546cfa] text-[#09090d]"
-                                : "border-black/30 text-black/50 dark:border-white/30 dark:text-white/50"
-                            }`}>
-                              {opt}
-                            </div>
-                            <span className="flex-1">{getOption(q, opt)}</span>
-                            {showCorrect && <CheckCircle size={18} className="text-green-400" />}
-                            {showIncorrect && <XCircle size={18} className="text-red-400" />}
-                          </div>
-                        </button>
+                        <div key={o}>
+                          <Choice
+                            name={`${uid}-q${idx}`}
+                            value={o}
+                            checked={picked === o}
+                            disabled={submitted}
+                            onChange={() => setAnswers((a) => ({ ...a, [q.id]: o }))}
+                            label={optionText(lang, q, o)}
+                            tone={encouraged ? "encouraged" : pickedOther ? "picked" : undefined}
+                          />
+                          {(encouraged || pickedOther) && (
+                            <p className={`mt-1 pl-1 text-[13px] font-medium ${encouraged ? "text-[#3d54e0] dark:text-[#8b9bff]" : "text-amber-700 dark:text-amber-300"}`}>
+                              {encouraged ? L.encouraged : L.yourAnswer}
+                            </p>
+                          )}
+                        </div>
                       );
                     })}
                   </div>
-
-                  {/* Explanation */}
-                  {showResult && getExplanation(q) && (
-                    <div className="mt-4 p-4 bg-[rgba(84,108,250,.05)] border-l-2 border-[#546cfa] rounded">
-                      <div className="text-[11px] font-poppins font-semibold text-[#546cfa] mb-1 uppercase tracking-wider">
-                        {lang === "fr" ? "Explication" : "Explanation"}
-                      </div>
-                      <p className="font-poppins text-[13px] text-black/70 dark:text-white/70 leading-relaxed">
-                        {getExplanation(q)}
-                      </p>
+                  {submitted && explanation && (
+                    <div className="mt-4 rounded-xl bg-[#546cfa]/[.06] p-4">
+                      <p className="mb-1 text-[13px] font-semibold text-[#3d54e0] dark:text-[#8b9bff]">{L.why}</p>
+                      <p className="m-0 text-[15px] leading-relaxed text-black/75 dark:text-white/75">{explanation}</p>
                     </div>
                   )}
-                </div>
+                </fieldset>
               );
             })}
-          </div>
 
-          {/* Submit Button */}
-          {!submitted && questions.length > 0 && (
-            <div className="flex justify-center">
-              <button
-                onClick={handleSubmit}
-                disabled={Object.keys(answers).length !== questions.length}
-                className="px-8 py-3.5 bg-gradient-to-br from-[#546cfa] to-[#546cfa] text-[#09090d] font-poppins text-[15px] font-semibold rounded-lg hover:shadow-[0_4px_20px_rgba(84,108,250,.4)] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                {lang === "fr" ? "Soumettre les Réponses" : "Submit Answers"}
-              </button>
-            </div>
-          )}
+            {!submitted && total > 0 && (
+              <div className="flex flex-col items-center gap-3 pt-3">
+                <button type="submit" disabled={answered !== total} className={btnPrimary}>
+                  {L.submit} <ArrowRight size={17} aria-hidden />
+                </button>
+                <p className="m-0 text-[14px] text-black/55 dark:text-white/55" aria-live="polite">{L.progress}</p>
+              </div>
+            )}
+          </form>
         </div>
-      </div>
-
-      <Suspense fallback={null}>
-        <SiteFooter />
-      </Suspense>
+      </main>
+      <SiteFooter />
     </>
   );
 }
 
 // ──────────────────────────────────────────────────────────────────────────
-// REFLECTION — scored self-assessment, one question at a time, no right
-// answers. Each option counts toward a result profile; the profile with the
-// most answers wins. Ported from the standalone "Three Islands of Life"
-// prototype so content stays editable from /admin.
+// REFLECTION — one question at a time, no right answers. Each option counts
+// toward a result profile; the profile with the most answers wins.
 // ──────────────────────────────────────────────────────────────────────────
 function ReflectionTestClient({ test, questions, profiles }: { test: FaithTest; questions: FaithTestQuestion[]; profiles: FaithTestProfile[] }) {
   const { lang } = useLang();
+  const uid = useId();
   const [page, setPage] = useState(0);
-  const [answers, setAnswers] = useState<Array<'A' | 'B' | 'C' | null>>(Array(questions.length).fill(null));
+  const [answers, setAnswers] = useState<Array<Opt | null>>(Array(questions.length).fill(null));
   const [showResults, setShowResults] = useState(false);
   const [started, setStarted] = useState(false);
-
-  const getName = (t: FaithTest) => lang === "fr" ? t.name_fr : t.name_en;
-  const getDescription = (t: FaithTest) => lang === "fr" ? t.description_fr : t.description_en;
-  const getDisclaimer = (t: FaithTest) => lang === "fr" ? t.disclaimer_fr : t.disclaimer_en;
-  const getLearn = (t: FaithTest) => lang === "fr" ? t.learn_fr : t.learn_en;
-  const getQuestion = (q: FaithTestQuestion) => lang === "fr" ? q.question_fr : q.question_en;
-  const getOption = (q: FaithTestQuestion, opt: 'A' | 'B' | 'C') =>
-    lang === "fr" ? (opt === 'A' ? q.option_a_fr : opt === 'B' ? q.option_b_fr : q.option_c_fr)
-                  : (opt === 'A' ? q.option_a_en : opt === 'B' ? q.option_b_en : q.option_c_en);
-  const getProfileId = (q: FaithTestQuestion, opt: 'A' | 'B' | 'C') =>
-    opt === 'A' ? q.option_a_profile_id : opt === 'B' ? q.option_b_profile_id : q.option_c_profile_id;
-  const getProfileName = (p: FaithTestProfile) => lang === "fr" ? p.name_fr : p.name_en;
-  const getInterpretation = (p: FaithTestProfile) => lang === "fr" ? p.interpretation_fr : p.interpretation_en;
-  const getAdvice = (p: FaithTestProfile) => lang === "fr" ? p.advice_fr : p.advice_en;
 
   if (questions.length === 0 || profiles.length === 0) {
     return (
       <>
-        <div className="min-h-screen px-5 py-10 flex items-center justify-center text-center">
-          <p className="font-poppins text-black/50 dark:text-white/50">
+        <main className={`${pageShell} flex items-center justify-center text-center`}>
+          <p className="text-black/55 dark:text-white/55">
             {lang === "fr" ? "Ce test n'est pas encore prêt." : "This test isn't ready yet."}
           </p>
-        </div>
+        </main>
         <SiteFooter />
       </>
     );
   }
 
+  const total = questions.length;
   const answeredCount = answers.filter((a) => a !== null).length;
-  const progressPct = (answeredCount / questions.length) * 100;
+  const q = questions[page];
+  const fr = lang === "fr";
 
-  async function finish() {
+  function finish() {
     if (answers.some((a) => a === null)) return;
-
-    const supabase = createClient();
-    await supabase.from("faith_tests")
-      .update({ total_takes: (test.total_takes || 0) + 1 })
-      .eq("id", test.id);
-
     setShowResults(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollToTop();
+    void recordTake(test.id, null, null);
   }
 
   function restart() {
-    setAnswers(Array(questions.length).fill(null));
+    setAnswers(Array(total).fill(null));
     setPage(0);
     setShowResults(false);
     setStarted(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollToTop();
   }
 
   return (
     <>
-      <div className="min-h-screen bg-gradient-to-br from-white via-[#f5f3ef] to-white dark:from-[#09090d] dark:via-[#0e0f16] dark:to-[#09090d] px-5 py-10">
-        <div className="max-w-[760px] mx-auto">
-          <Breadcrumbs
-            items={[
-              { label: lang === "fr" ? "Accueil" : "Home", href: localizedHref(lang, "/") },
-              { label: lang === "fr" ? "Analyseur" : "Analyzer", href: localizedHref(lang, "/faith-analyzer") },
-              { label: getName(test) },
-            ]}
-          />
-
-          <div className="text-center mb-8 mt-4">
-            <div className="flex justify-center mb-4">
-              <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-[#546cfa] to-[#546cfa] flex items-center justify-center shadow-[0_8px_30px_rgba(84,108,250,.4)]">
-                <Compass size={32} className="text-[#09090d]" />
-              </div>
-            </div>
-            <h1 className="font-playfair text-[32px] md:text-[42px] font-bold text-[#1a1816] dark:text-[#f0ece4] mb-3">
-              {getName(test)}
-            </h1>
-            {getDescription(test) && !showResults && (
-              <p className="font-poppins text-[14px] text-black/60 dark:text-white/60 leading-relaxed max-w-[560px] mx-auto">
-                {getDescription(test)}
-              </p>
-            )}
-          </div>
-
-          {getDisclaimer(test) && !showResults && (
-            <div className="mb-8 p-5 bg-[rgba(84,108,250,.08)] border border-[rgba(84,108,250,.2)] rounded-xl">
-              <div className="flex items-start gap-3">
-                <AlertCircle size={18} className="text-[#546cfa] flex-shrink-0 mt-0.5" />
-                <p className="font-poppins text-[13px] text-black/70 dark:text-white/70 leading-relaxed">
-                  {getDisclaimer(test)}
-                </p>
-              </div>
-            </div>
-          )}
+      <main className={pageShell}>
+        <div className="mx-auto max-w-[760px]">
+          <TestHeader test={test} count={total} showIntro={!showResults} />
 
           {!started ? (
-            <div className="p-6 md:p-8 bg-[#f5f3ef] border border-black/[.08] dark:bg-[#0b0c12] dark:border-white/[.08] rounded-xl">
-              <div className="flex justify-center">
-                <button
-                  onClick={() => setStarted(true)}
-                  className="px-8 py-3 bg-gradient-to-br from-[#546cfa] to-[#546cfa] text-[#09090d] font-poppins text-[14px] font-semibold rounded-lg hover:shadow-[0_4px_20px_rgba(84,108,250,.4)] transition-all"
-                >
-                  {lang === "fr" ? `Commencer les ${questions.length} questions` : `Start the ${questions.length} questions`}
-                </button>
-              </div>
+            <div className={`${cardBox} text-center`}>
+              <button type="button" onClick={() => setStarted(true)} className={btnPrimary}>
+                {fr ? `Commencer les ${total} questions` : `Start the ${total} questions`} <ArrowRight size={17} aria-hidden />
+              </button>
             </div>
           ) : !showResults ? (
-            <div className="p-6 md:p-8 bg-[#f5f3ef] border border-black/[.08] dark:bg-[#0b0c12] dark:border-white/[.08] rounded-xl">
-              <div className="flex justify-between items-center mb-4">
-                <span className="font-poppins text-[12px] font-semibold text-black/60 dark:text-white/60">
-                  {(lang === "fr" ? "Question" : "Question")} {page + 1}/{questions.length}
-                </span>
-                <span className="font-poppins text-[11px] text-black/40 dark:text-white/40">
-                  {answeredCount}/{questions.length} {lang === "fr" ? "répondu(e)s" : "answered"}
+            <section className={cardBox} aria-labelledby={`${uid}-q`}>
+              <div className="mb-3 flex items-center justify-between text-[14px]">
+                <span className="font-medium">{fr ? "Question" : "Question"} {page + 1} / {total}</span>
+                <span className="text-black/50 dark:text-white/50">
+                  {answeredCount}/{total} {fr ? "répondues" : "answered"}
                 </span>
               </div>
-              <div className="h-[6px] bg-black/[.08] dark:bg-white/[.08] rounded-full overflow-hidden mb-7">
-                <div className="h-full bg-[#546cfa] transition-all duration-300" style={{ width: `${progressPct}%` }} />
+              <div
+                className="mb-7 h-1.5 overflow-hidden rounded-full bg-black/[.08] dark:bg-white/[.08]"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={total}
+                aria-valuenow={answeredCount}
+                aria-label={fr ? "Progression" : "Progress"}
+              >
+                <div className="h-full bg-[#546cfa] transition-all duration-300 motion-reduce:transition-none" style={{ width: `${(answeredCount / total) * 100}%` }} />
               </div>
 
-              <h2 className="font-poppins text-[19px] md:text-[22px] font-semibold text-[#1a1816] dark:text-[#f0ece4] mb-5 leading-snug">
-                {getQuestion(questions[page])}
-              </h2>
+              <fieldset className="m-0 min-w-0 border-0 p-0">
+                <legend id={`${uid}-q`} className={`${serif} mb-5 text-[22px] font-semibold leading-snug sm:text-[24px]`}>
+                  {pick(lang, q.question_en, q.question_fr)}
+                </legend>
+                <div className="mb-7 space-y-2.5">
+                  {OPTS.map((o) => (
+                    <Choice
+                      key={`${page}-${o}`}
+                      name={`${uid}-p${page}`}
+                      value={o}
+                      checked={answers[page] === o}
+                      onChange={() => setAnswers((prev) => prev.map((a, i) => (i === page ? o : a)))}
+                      label={optionText(lang, q, o)}
+                    />
+                  ))}
+                </div>
+              </fieldset>
 
-              <div className="space-y-2.5 mb-7">
-                {(['A', 'B', 'C'] as const).map((opt) => {
-                  const isSelected = answers[page] === opt;
-                  return (
-                    <button
-                      key={opt}
-                      onClick={() => {
-                        const next = [...answers];
-                        next[page] = opt;
-                        setAnswers(next);
-                      }}
-                      className={`w-full text-left p-4 rounded-lg border font-poppins text-[14px] leading-relaxed transition-all ${
-                        isSelected
-                          ? "bg-[rgba(84,108,250,.15)] border-[rgba(84,108,250,.45)] text-black/90 dark:text-white/95"
-                          : "bg-black/[.02] border-black/[.1] text-black/70 hover:bg-black/[.05] hover:border-black/[.15] dark:bg-white/[.03] dark:border-white/[.1] dark:text-white/70 dark:hover:bg-white/[.06] dark:hover:border-white/[.15]"
-                      }`}
-                    >
-                      <div className="flex items-start gap-3">
-                        <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 mt-0.5 ${
-                          isSelected ? "border-[#546cfa] bg-[#546cfa]" : "border-black/25 dark:border-white/25"
-                        }`} />
-                        <span className="flex-1">{getOption(questions[page], opt)}</span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex justify-between items-center gap-3 flex-wrap">
-                <button
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  disabled={page === 0}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-black/[.05] border border-black/[.15] text-black/80 dark:bg-white/[.08] dark:border-white/[.15] dark:text-white/80 font-poppins text-[13px] font-medium rounded-lg hover:bg-black/[.08] dark:hover:bg-white/[.12] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  <ArrowLeft size={14} /> {lang === "fr" ? "Précédent" : "Previous"}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <button type="button" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} className={btnSecondary}>
+                  <ArrowLeft size={16} aria-hidden /> {fr ? "Précédent" : "Previous"}
                 </button>
-                {page < questions.length - 1 ? (
-                  <button
-                    onClick={() => setPage((p) => Math.min(questions.length - 1, p + 1))}
-                    disabled={answers[page] === null}
-                    className="inline-flex items-center gap-1.5 px-6 py-2.5 bg-gradient-to-br from-[#546cfa] to-[#546cfa] text-[#09090d] font-poppins text-[13px] font-semibold rounded-lg hover:shadow-[0_4px_20px_rgba(84,108,250,.4)] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    {lang === "fr" ? "Suivant" : "Next"} <ArrowRight size={14} />
+                {page < total - 1 ? (
+                  <button type="button" onClick={() => setPage((p) => Math.min(total - 1, p + 1))} disabled={answers[page] === null} className={btnPrimary}>
+                    {fr ? "Suivant" : "Next"} <ArrowRight size={16} aria-hidden />
                   </button>
                 ) : (
-                  <button
-                    onClick={finish}
-                    disabled={answers.some((a) => a === null)}
-                    className="inline-flex items-center gap-1.5 px-6 py-2.5 bg-gradient-to-br from-[#546cfa] to-[#546cfa] text-[#09090d] font-poppins text-[13px] font-semibold rounded-lg hover:shadow-[0_4px_20px_rgba(84,108,250,.4)] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    {lang === "fr" ? "Voir mon résultat" : "See my result"}
+                  <button type="button" onClick={finish} disabled={answers.some((a) => a === null)} className={btnPrimary}>
+                    {fr ? "Voir mon résultat" : "See my result"} <ArrowRight size={16} aria-hidden />
                   </button>
                 )}
               </div>
 
-              <div className="flex flex-wrap gap-1.5 mt-6">
+              <nav className="mt-6 flex flex-wrap gap-1.5" aria-label={fr ? "Aller à une question" : "Jump to a question"}>
                 {answers.map((a, i) => (
                   <button
                     key={i}
+                    type="button"
                     onClick={() => setPage(i)}
-                    className={`w-7 h-7 rounded-md font-poppins text-[11px] font-medium transition-all ${
+                    aria-label={`${fr ? "Question" : "Question"} ${i + 1}${a !== null ? (fr ? ", répondue" : ", answered") : ""}`}
+                    aria-current={i === page ? "step" : undefined}
+                    className={`h-8 w-8 rounded-lg text-[12px] font-medium transition-colors ${
                       i === page
-                        ? "bg-[#546cfa] text-[#09090d]"
+                        ? "bg-[#546cfa] text-white"
                         : a !== null
-                        ? "bg-[rgba(84,108,250,.18)] text-[#546cfa]"
-                        : "bg-black/[.05] text-black/40 dark:bg-white/[.06] dark:text-white/40"
+                        ? "bg-[#546cfa]/15 text-[#3d54e0] dark:text-[#8b9bff]"
+                        : "bg-black/[.05] text-black/50 dark:bg-white/[.06] dark:text-white/50"
                     }`}
                   >
                     {i + 1}
                   </button>
                 ))}
-              </div>
-            </div>
+              </nav>
+            </section>
           ) : (
             <ReflectionResults
               lang={lang}
               questions={questions}
               profiles={profiles}
               answers={answers}
-              getProfileId={getProfileId}
-              getProfileName={getProfileName}
-              getInterpretation={getInterpretation}
-              getAdvice={getAdvice}
               onRetake={restart}
-              learn={getLearn(test)}
+              learn={pick(lang, test.learn_en, test.learn_fr) || null}
             />
           )}
         </div>
-      </div>
-
-      <Suspense fallback={null}>
-        <SiteFooter />
-      </Suspense>
+      </main>
+      <SiteFooter />
     </>
   );
 }
@@ -601,14 +540,12 @@ function LearnContent({ text }: { text: string }) {
           });
 
           return (
-            <div key={i} className="overflow-x-auto rounded-lg border border-black/[.08] dark:border-white/[.08]">
-              <table className="w-full text-[13px] font-poppins border-collapse">
+            <div key={i} className="overflow-x-auto rounded-xl border border-black/[.08] dark:border-white/[.08]">
+              <table className="w-full border-collapse text-[14px]">
                 <thead>
-                  <tr className="bg-[rgba(84,108,250,.1)]">
+                  <tr className="bg-[#546cfa]/10">
                     {headerCells.map((c, ci) => (
-                      <th key={ci} className="text-left px-3 py-2 font-semibold text-black/80 dark:text-white/80 border-b border-black/[.08] dark:border-white/[.08]">
-                        {c}
-                      </th>
+                      <th key={ci} className="border-b border-black/[.08] px-3 py-2 text-left font-semibold dark:border-white/[.08]">{c}</th>
                     ))}
                   </tr>
                 </thead>
@@ -618,9 +555,7 @@ function LearnContent({ text }: { text: string }) {
                       {r.map((c, ci) => (
                         <td
                           key={ci}
-                          className={`px-3 py-2 border-b border-black/[.06] dark:border-white/[.06] ${
-                            ci === 0 ? "font-medium text-black/80 dark:text-white/80" : "text-black/60 dark:text-white/60"
-                          }`}
+                          className={`border-b border-black/[.06] px-3 py-2 dark:border-white/[.06] ${ci === 0 ? "font-medium" : "text-black/65 dark:text-white/65"}`}
                         >
                           {c}
                         </td>
@@ -634,7 +569,7 @@ function LearnContent({ text }: { text: string }) {
         }
 
         return (
-          <p key={i} className="font-poppins text-[14px] text-black/70 dark:text-white/70 leading-relaxed whitespace-pre-line">
+          <p key={i} className="m-0 whitespace-pre-line text-[15px] leading-relaxed text-black/75 dark:text-white/75">
             {block}
           </p>
         );
@@ -644,86 +579,86 @@ function LearnContent({ text }: { text: string }) {
 }
 
 function ReflectionResults({
-  lang, questions, profiles, answers,
-  getProfileId, getProfileName, getInterpretation, getAdvice, onRetake, learn,
+  lang, questions, profiles, answers, onRetake, learn,
 }: {
-  lang: "en" | "fr";
+  lang: Lang;
   questions: FaithTestQuestion[];
   profiles: FaithTestProfile[];
-  answers: Array<'A' | 'B' | 'C' | null>;
-  getProfileId: (q: FaithTestQuestion, opt: 'A' | 'B' | 'C') => string | null;
-  getProfileName: (p: FaithTestProfile) => string;
-  getInterpretation: (p: FaithTestProfile) => string | null;
-  getAdvice: (p: FaithTestProfile) => string | null;
+  answers: Array<Opt | null>;
   onRetake: () => void;
   learn: string | null;
 }) {
   const [showLearn, setShowLearn] = useState(false);
+  const fr = lang === "fr";
+  const profileFor = (q: FaithTestQuestion, o: Opt) =>
+    o === "A" ? q.option_a_profile_id : o === "B" ? q.option_b_profile_id : q.option_c_profile_id;
+
   const counts = new Map<string, number>(profiles.map((p) => [p.id, 0]));
   questions.forEach((q, i) => {
-    const opt = answers[i];
-    if (!opt) return;
-    const profileId = getProfileId(q, opt);
-    if (profileId && counts.has(profileId)) counts.set(profileId, (counts.get(profileId) ?? 0) + 1);
+    const o = answers[i];
+    if (!o) return;
+    const id = profileFor(q, o);
+    if (id && counts.has(id)) counts.set(id, (counts.get(id) ?? 0) + 1);
   });
 
   const max = Math.max(...Array.from(counts.values()));
   const winners = profiles.filter((p) => (counts.get(p.id) ?? 0) === max);
   const winner = winners.length === 1 ? winners[0] : null;
+  const advice = winner ? pick(lang, winner.advice_en, winner.advice_fr) : "";
 
   return (
-    <div className="p-6 md:p-8 bg-[#f5f3ef] border border-black/[.08] dark:bg-[#0b0c12] dark:border-white/[.08] rounded-xl">
-      <p className="font-poppins text-[11px] font-semibold tracking-[.18em] uppercase text-[#546cfa] text-center mb-2">
-        {lang === "fr" ? "Votre résultat" : "Your result"}
-      </p>
-      <h2 className="font-playfair text-[26px] md:text-[32px] font-bold text-[#1a1816] dark:text-[#f0ece4] text-center mb-4">
-        {winner ? getProfileName(winner) : (lang === "fr" ? "Vous êtes entre plusieurs îles" : "You are between islands")}
+    <section className={cardBox} role="status" aria-labelledby="refl-result">
+      <p className="mb-2 text-[14px] font-medium text-[#3d54e0] dark:text-[#8b9bff]">{fr ? "Votre résultat" : "Your result"}</p>
+      <h2 id="refl-result" className={`${serif} mb-3 text-[30px] font-semibold leading-tight`}>
+        {winner ? pick(lang, winner.name_en, winner.name_fr) : fr ? "Vous êtes entre plusieurs îles" : "You are between islands"}
       </h2>
-      <p className="font-poppins text-[14px] text-black/70 dark:text-white/70 leading-relaxed text-center max-w-[560px] mx-auto mb-8">
+      <p className="mb-7 text-[16px] leading-relaxed text-black/70 dark:text-white/70">
         {winner
-          ? getInterpretation(winner)
-          : (lang === "fr"
-              ? "Vos réponses sont partagées entre plusieurs profils plutôt qu'un seul clairement dominant."
-              : "Your responses are split across profiles rather than one clear leader.")}
+          ? pick(lang, winner.interpretation_en, winner.interpretation_fr)
+          : fr
+          ? "Vos réponses sont partagées entre plusieurs profils plutôt qu'un seul clairement dominant."
+          : "Your answers are spread across profiles rather than one clear leader."}
       </p>
 
-      <div className="space-y-3 mb-8">
+      <div className="mb-7 space-y-3">
         {profiles.map((p) => {
           const n = counts.get(p.id) ?? 0;
+          const isWinner = winner?.id === p.id;
           return (
             <div key={p.id}>
-              <div className="flex justify-between font-poppins text-[12px] text-black/60 dark:text-white/60 mb-1">
-                <span>{getProfileName(p)}</span>
-                <span>{n}/{questions.length}</span>
+              <div className="mb-1 flex justify-between text-[14px]">
+                <span className={isWinner ? "font-semibold" : "text-black/65 dark:text-white/65"}>{pick(lang, p.name_en, p.name_fr)}</span>
+                <span className="text-black/55 dark:text-white/55">{n}/{questions.length}</span>
               </div>
-              <div className="h-[8px] bg-black/[.08] dark:bg-white/[.08] rounded-full overflow-hidden">
-                <div className="h-full bg-[#546cfa] transition-all duration-500" style={{ width: `${(n / questions.length) * 100}%` }} />
+              <div className="h-2 overflow-hidden rounded-full bg-black/[.08] dark:bg-white/[.08]">
+                <div className={`h-full ${isWinner ? "bg-[#546cfa]" : "bg-[#546cfa]/45"}`} style={{ width: `${(n / questions.length) * 100}%` }} />
               </div>
             </div>
           );
         })}
       </div>
 
-      {winner && getAdvice(winner) && (
-        <div className="p-5 bg-[rgba(84,108,250,.05)] border-l-4 border-[#546cfa] rounded mb-8">
-          <div className="text-[11px] font-poppins font-semibold text-[#546cfa] mb-1.5 uppercase tracking-wider">
-            {lang === "fr" ? "Votre prochaine étape" : "Your next step"}
-          </div>
-          <p className="font-poppins text-[14px] text-black/70 dark:text-white/70 leading-relaxed">
-            {getAdvice(winner)}
+      {advice && (
+        <div className="mb-7 rounded-xl bg-[#546cfa]/[.07] p-5">
+          <p className="mb-1.5 flex items-center gap-2 text-[14px] font-semibold text-[#3d54e0] dark:text-[#8b9bff]">
+            <Sprout size={16} aria-hidden /> {fr ? "Votre prochaine étape" : "Your next step"}
           </p>
+          <p className="m-0 text-[15px] leading-relaxed text-black/75 dark:text-white/75">{advice}</p>
         </div>
       )}
 
       {learn && (
-        <div className="mb-8">
+        <div className="mb-7">
           <button
+            type="button"
             onClick={() => setShowLearn((v) => !v)}
-            className="font-poppins text-[13px] font-semibold text-[#546cfa] hover:underline"
+            aria-expanded={showLearn}
+            className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#3d54e0] hover:underline dark:text-[#8b9bff]"
           >
             {showLearn
-              ? (lang === "fr" ? "Masquer les explications ▲" : "Hide explanation ▲")
-              : (lang === "fr" ? "Pourquoi ce résultat ? En savoir plus ▼" : "Why this result? Learn more ▼")}
+              ? fr ? "Masquer les explications" : "Hide the explanation"
+              : fr ? "Pourquoi ce résultat ? En savoir plus" : "Why this result? Learn more"}
+            <ChevronDown size={16} className={`transition-transform motion-reduce:transition-none ${showLearn ? "rotate-180" : ""}`} aria-hidden />
           </button>
           {showLearn && (
             <div className="mt-4">
@@ -733,20 +668,17 @@ function ReflectionResults({
         </div>
       )}
 
-      <div className="flex justify-center gap-3 flex-wrap">
-        <button
-          onClick={onRetake}
-          className="px-6 py-2.5 bg-black/[.05] border border-black/[.15] text-black/80 dark:bg-white/[.08] dark:border-white/[.15] dark:text-white/80 font-poppins text-[13px] font-medium rounded-lg hover:bg-black/[.08] dark:hover:bg-white/[.12] transition-all"
-        >
-          {lang === "fr" ? "Recommencer" : "Start Again"}
+      <div className="flex flex-wrap gap-3">
+        <Link href={localizedHref(lang, "/blog")} className={btnPrimary}>
+          <BookOpen size={17} aria-hidden /> {fr ? "Continuer avec le journal" : "Keep growing in the journal"}
+        </Link>
+        <button type="button" onClick={onRetake} className={btnSecondary}>
+          <RotateCcw size={16} aria-hidden /> {fr ? "Recommencer" : "Start again"}
         </button>
-        <Link
-          href={localizedHref(lang, "/faith-analyzer")}
-          className="px-6 py-2.5 bg-gradient-to-br from-[#546cfa] to-[#546cfa] text-[#09090d] font-poppins text-[13px] font-medium rounded-lg hover:shadow-[0_4px_20px_rgba(84,108,250,.3)] transition-all no-underline"
-        >
-          {lang === "fr" ? "Plus de Tests" : "More Tests"}
+        <Link href={localizedHref(lang, "/faith-analyzer")} className={btnSecondary}>
+          {fr ? "Autres tests" : "More check-ins"}
         </Link>
       </div>
-    </div>
+    </section>
   );
 }

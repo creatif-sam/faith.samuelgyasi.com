@@ -1,16 +1,14 @@
 ﻿"use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
+import { ArrowRight, BookOpen, Compass, ListChecks, Lock } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/i18n/locale";
 import Breadcrumbs from "@/components/atoms/Breadcrumbs";
 import { SiteFooter } from "@/components/organisms/SiteFooter";
-import { Suspense } from "react";
-import { ClipboardCheck, Compass, TrendingUp, Users, ArrowRight } from "lucide-react";
+import { minutesFor, pageShell, serif } from "./shared";
 
-type FaithTest = {
+export type AnalyzerTest = {
   id: string;
   name_en: string;
   name_fr: string;
@@ -18,186 +16,157 @@ type FaithTest = {
   test_type: "quiz" | "reflection";
   description_en: string | null;
   description_fr: string | null;
-  total_takes: number;
-  published: boolean;
+  total_takes: number | null;
   sort_order: number;
+  question_count: number;
 };
 
-export default function AnalyzerListClient({ initialTests }: { initialTests: FaithTest[] }) {
+const copy = {
+  en: {
+    home: "Home",
+    crumb: "Faith Analyzer",
+    eyebrow: "Examine yourselves",
+    title: "Faith Analyzer",
+    lead: "Short, honest check-ins to help you see where you stand and where to grow. There are no grades here, only an invitation to look at your walk with God.",
+    private: "Your answers stay private. Nothing is linked to you.",
+    reflectionHeading: "Reflection",
+    reflectionNote: "A longer self-assessment that ends with a personal profile.",
+    quizHeading: "Scripture check-ins",
+    quizNote: "A few quick questions, each followed by what Scripture says.",
+    questions: (n: number) => `${n} question${n === 1 ? "" : "s"}`,
+    minutes: (n: number) => `about ${n} min`,
+    taken: (n: number) => (n === 1 ? "Taken once" : `Taken ${n} times`),
+    start: "Begin",
+    empty: "No check-ins are available right now. Please come back soon.",
+    verse: "“Examine yourselves to see whether you are in the faith; test yourselves.”",
+    verseRef: "2 Corinthians 13:5",
+    howHeading: "How this works",
+    how: "Each check-in is a mirror, not a verdict. When you finish, you'll see the answers that reflect habits Scripture encourages, the places where you can grow, and a passage to carry with you.",
+    journal: "Keep growing in the journal",
+  },
+  fr: {
+    home: "Accueil",
+    crumb: "Analyseur de foi",
+    eyebrow: "Examinez-vous",
+    title: "Analyseur de foi",
+    lead: "De courts temps de réflexion, honnêtes, pour voir où vous en êtes et où grandir. Il n'y a pas de note ici, seulement une invitation à regarder votre marche avec Dieu.",
+    private: "Vos réponses restent privées. Rien n'est relié à vous.",
+    reflectionHeading: "Réflexion",
+    reflectionNote: "Une auto-évaluation plus longue, qui se termine par un profil personnel.",
+    quizHeading: "Points d'étape bibliques",
+    quizNote: "Quelques questions rapides, chacune suivie de ce que dit l'Écriture.",
+    questions: (n: number) => `${n} question${n === 1 ? "" : "s"}`,
+    minutes: (n: number) => `environ ${n} min`,
+    taken: (n: number) => (n === 1 ? "Fait une fois" : `Fait ${n} fois`),
+    start: "Commencer",
+    empty: "Aucun test n'est disponible pour le moment. Revenez bientôt.",
+    verse: "« Examinez-vous vous-mêmes, pour savoir si vous êtes dans la foi ; éprouvez-vous vous-mêmes. »",
+    verseRef: "2 Corinthiens 13:5",
+    howHeading: "Comment ça marche",
+    how: "Chaque test est un miroir, pas un verdict. À la fin, vous verrez les réponses qui reflètent des habitudes encouragées par l'Écriture, les domaines où vous pouvez grandir, et un passage à garder avec vous.",
+    journal: "Continuer à grandir avec le journal",
+  },
+};
+
+export default function AnalyzerListClient({ tests }: { tests: AnalyzerTest[] }) {
   const { lang } = useLang();
-  const [tests, setTests] = useState<FaithTest[]>(initialTests);
+  const t = copy[lang];
+  const reflections = tests.filter((x) => x.test_type === "reflection");
+  const quizzes = tests.filter((x) => x.test_type !== "reflection");
 
-  useEffect(() => {
-    document.body.classList.add("on-fdp");
-    return () => document.body.classList.remove("on-fdp");
-  }, []);
-
-  useEffect(() => {
-    const supabase = createClient();
-    supabase
-      .from("faith_tests")
-      .select("*")
-      .eq("published", true)
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: false })
-      .then(({ data }) => {
-        if (data) setTests(data as FaithTest[]);
-      });
-  }, []);
-
-  const getName = (test: FaithTest) => lang === "fr" ? test.name_fr : test.name_en;
-  const getDescription = (test: FaithTest) => lang === "fr" ? test.description_fr : test.description_en;
-
-  const heroStyles = `
-    min-h-[60vh] flex flex-col items-center justify-center
-    bg-gradient-to-br from-white via-[#f5f3ef] to-white
-    dark:from-[#09090d] dark:via-[#0e0f16] dark:to-[#09090d]
-    relative overflow-hidden px-5 py-20
-  `;
-
-  const cardStyles = `
-    bg-[#f5f3ef] border border-black/[.08] rounded-xl p-8
-    dark:bg-[#0b0c12] dark:border-white/[.08]
-    hover:border-[rgba(84,108,250,.3)] hover:shadow-[0_8px_30px_rgba(84,108,250,.15)]
-    transition-all duration-300 group cursor-pointer
-  `;
-
-  const headingStyles = `
-    font-poppins text-[42px] md:text-[54px] font-bold
-    bg-gradient-to-br from-[#1a1816] via-[#546cfa] to-[#1a1816]
-    dark:from-[#f0ece4] dark:via-[#546cfa] dark:to-[#f0ece4]
-    bg-clip-text text-transparent leading-tight text-center mb-5
-  `;
+  const card = (test: AnalyzerTest, featured = false) => {
+    const name = lang === "fr" && test.name_fr ? test.name_fr : test.name_en;
+    const desc = lang === "fr" && test.description_fr ? test.description_fr : test.description_en;
+    const Icon = test.test_type === "reflection" ? Compass : ListChecks;
+    const takes = test.total_takes ?? 0;
+    return (
+      <Link
+        key={test.id}
+        href={localizedHref(lang, `/faith-analyzer/${test.slug}`)}
+        className={`group flex h-full flex-col rounded-2xl border border-black/[.08] bg-white p-6 no-underline transition-all hover:-translate-y-0.5 hover:border-[#546cfa]/40 hover:shadow-[0_12px_32px_rgba(84,108,250,.12)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#546cfa]/40 dark:border-white/[.08] dark:bg-white/[.03] motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${featured ? "sm:p-8" : ""}`}
+      >
+        <div className="mb-4 flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#546cfa]/10 text-[#3d54e0] dark:text-[#8b9bff]">
+            <Icon size={20} aria-hidden />
+          </span>
+          <span className="text-[13px] text-black/55 dark:text-white/55">
+            {t.questions(test.question_count)} · {t.minutes(minutesFor(test.question_count))}
+          </span>
+        </div>
+        <h3 className={`${serif} mb-2 text-[22px] font-semibold leading-snug text-[#1a1816] dark:text-[#f0ece4] ${featured ? "sm:text-[26px]" : ""}`}>
+          {name}
+        </h3>
+        {desc && <p className="mb-5 text-[15px] leading-relaxed text-black/65 dark:text-white/65">{desc}</p>}
+        <div className="mt-auto flex items-center justify-between gap-3 pt-1">
+          <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#3d54e0] dark:text-[#8b9bff]">
+            {t.start}
+            <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden />
+          </span>
+          {takes > 0 && <span className="text-[13px] text-black/45 dark:text-white/45">{t.taken(takes)}</span>}
+        </div>
+      </Link>
+    );
+  };
 
   return (
     <>
-      {/* Hero Section */}
-      <div className={heroStyles}>
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-0 left-1/4 w-96 h-96 bg-[#546cfa] rounded-full blur-[120px]" />
-          <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-[#546cfa] rounded-full blur-[120px]" />
-        </div>
+      <main className={pageShell}>
+        <div className="mx-auto max-w-[1080px]">
+          <Breadcrumbs items={[{ label: t.home, href: localizedHref(lang, "/") }, { label: t.crumb }]} />
 
-        <div className="relative z-10 max-w-[900px] mx-auto">
-          <Breadcrumbs
-            items={[
-              { label: lang === "fr" ? "Accueil" : "Home", href: localizedHref(lang, "/") },
-              { label: lang === "fr" ? "Analyseur de Foi" : "Faith Analyzer" },
-            ]}
-          />
+          {/* Opening */}
+          <header className="mb-14 max-w-[720px]">
+            <p className="mb-3 text-[14px] font-medium text-[#3d54e0] dark:text-[#8b9bff]">{t.eyebrow}</p>
+            <h1 className={`${serif} mb-5 text-[40px] font-semibold leading-tight sm:text-[52px]`}>{t.title}</h1>
+            <p className="mb-5 text-[17px] leading-relaxed text-black/70 dark:text-white/70">{t.lead}</p>
+            <p className="inline-flex items-center gap-2 text-[14px] text-black/55 dark:text-white/55">
+              <Lock size={15} aria-hidden /> {t.private}
+            </p>
+          </header>
 
-          <div className="flex justify-center mb-6">
-            <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#546cfa] to-[#546cfa] flex items-center justify-center shadow-[0_8px_30px_rgba(84,108,250,.4)]">
-              <ClipboardCheck size={40} className="text-[#09090d]" />
-            </div>
-          </div>
+          {tests.length === 0 && (
+            <p className="rounded-2xl border border-dashed border-black/15 p-10 text-center text-[16px] text-black/55 dark:border-white/15 dark:text-white/55">
+              {t.empty}
+            </p>
+          )}
 
-          <h1 className={headingStyles}>
-            {lang === "fr" ? "Analyseur de Foi" : "Faith Analyzer"}
-          </h1>
+          {reflections.length > 0 && (
+            <section className="mb-14" aria-labelledby="an-reflection">
+              <h2 id="an-reflection" className={`${serif} mb-1 text-[26px] font-semibold`}>{t.reflectionHeading}</h2>
+              <p className="mb-5 text-[15px] text-black/60 dark:text-white/60">{t.reflectionNote}</p>
+              <div className="grid gap-5 md:grid-cols-2">{reflections.map((x) => card(x, true))}</div>
+            </section>
+          )}
 
-          <p className="font-poppins text-[17px] text-black/60 dark:text-white/60 leading-relaxed text-center max-w-[700px] mx-auto mb-8">
-            {lang === "fr"
-              ? "Évaluez votre foi à travers des tests bibliques conçus pour vous aider à grandir spirituellement. Chaque test comprend 10-12 questions basées sur les Écritures."
-              : "Assess your faith through biblical tests designed to help you grow spiritually. Each test includes 10-12 questions based on Scripture."}
-          </p>
+          {quizzes.length > 0 && (
+            <section className="mb-16" aria-labelledby="an-quiz">
+              <h2 id="an-quiz" className={`${serif} mb-1 text-[26px] font-semibold`}>{t.quizHeading}</h2>
+              <p className="mb-5 text-[15px] text-black/60 dark:text-white/60">{t.quizNote}</p>
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{quizzes.map((x) => card(x))}</div>
+            </section>
+          )}
 
-          <div className="flex items-center justify-center gap-8 text-[15px] text-black/60 dark:text-white/50 font-poppins">
-            <div className="flex items-center gap-2">
-              <ClipboardCheck size={18} className="text-[#546cfa]" />
-              <span>{tests.length} {lang === "fr" ? "Tests" : "Tests"}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <TrendingUp size={18} className="text-[#546cfa]" />
-              <span>{lang === "fr" ? "Croissance spirituelle" : "Spiritual Growth"}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Users size={18} className="text-[#546cfa]" />
-              <span>{lang === "fr" ? "Anonyme" : "Anonymous"}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Tests Grid */}
-      <div className="max-w-[1200px] mx-auto px-5 py-20">
-        {tests.length === 0 ? (
-          <p className="text-center text-black/40 dark:text-white/40 font-poppins text-[16px] py-20">
-            {lang === "fr" ? "Aucun test disponible pour le moment." : "No tests available at the moment."}
-          </p>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {tests.map((test) => (
-              <Link href={localizedHref(lang, `/faith-analyzer/${test.slug}`)} key={test.id} className="no-underline">
-                <div className={cardStyles}>
-                  <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-[#546cfa]/20 to-[#546cfa]/10 flex items-center justify-center flex-shrink-0 border border-[#546cfa]/20 group-hover:border-[#546cfa]/40 transition-all">
-                      {test.test_type === "reflection"
-                        ? <Compass size={24} className="text-[#546cfa]" />
-                        : <ClipboardCheck size={24} className="text-[#546cfa]" />}
-                    </div>
-
-                    <div className="flex-1">
-                      <h3 className="font-poppins text-[22px] font-semibold text-[#1a1816] dark:text-[#f0ece4] mb-2 group-hover:text-[#546cfa] transition-colors">
-                        {getName(test)}
-                      </h3>
-
-                      {getDescription(test) && (
-                        <p className="font-poppins text-[14px] text-black/60 dark:text-white/60 leading-relaxed mb-4">
-                          {getDescription(test)}
-                        </p>
-                      )}
-
-                      <div className="flex items-center gap-4 text-[12px] font-poppins text-black/40 dark:text-white/40">
-                        <div className="flex items-center gap-1.5">
-                          <Users size={14} />
-                          <span>{test.total_takes} {lang === "fr" ? "tentatives" : "attempts"}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <ClipboardCheck size={14} />
-                          <span>{test.test_type === "reflection"
-                            ? (lang === "fr" ? "Auto-évaluation" : "Self-assessment")
-                            : (lang === "fr" ? "Quiz biblique" : "Biblical quiz")}</span>
-                        </div>
-                      </div>
-
-                      <div className="mt-4">
-                        <span className="inline-flex items-center gap-2 text-[#546cfa] font-poppins text-[13px] font-medium group-hover:gap-3 transition-all">
-                          {lang === "fr" ? "Commencer le test" : "Take Test"}
-                          <ArrowRight size={16} />
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+          {/* Foundation */}
+          <section className="grid gap-8 rounded-2xl bg-[#546cfa]/[.06] p-7 sm:p-10 md:grid-cols-[1.1fr_1fr]" aria-labelledby="an-how">
+            <figure className="m-0">
+              <blockquote className={`${serif} m-0 text-[22px] italic leading-relaxed text-[#1a1816] dark:text-[#f0ece4]`}>{t.verse}</blockquote>
+              <figcaption className="mt-3 text-[14px] text-black/55 dark:text-white/55">{t.verseRef}</figcaption>
+            </figure>
+            <div>
+              <h2 id="an-how" className="mb-2 text-[17px] font-semibold">{t.howHeading}</h2>
+              <p className="mb-5 text-[15px] leading-relaxed text-black/70 dark:text-white/70">{t.how}</p>
+              <Link
+                href={localizedHref(lang, "/blog")}
+                className="inline-flex items-center gap-2 text-[15px] font-semibold text-[#3d54e0] no-underline hover:underline dark:text-[#8b9bff]"
+              >
+                <BookOpen size={16} aria-hidden /> {t.journal}
               </Link>
-            ))}
-          </div>
-        )}
+            </div>
+          </section>
 
-        {/* Biblical Foundation */}
-        <div className="mt-20 p-8 bg-[rgba(84,108,250,.05)] border border-[rgba(84,108,250,.15)] rounded-xl">
-          <h3 className="font-poppins text-[20px] font-semibold text-[#546cfa] mb-4">
-            {lang === "fr" ? "Fondement Biblique" : "Biblical Foundation"}
-          </h3>
-          <p className="font-poppins text-[15px] text-black/70 dark:text-white/70 leading-relaxed mb-3">
-            <em>
-              {lang === "fr"
-                ? "« Examinez-vous vous-mêmes pour savoir si vous êtes dans la foi, éprouvez-vous vous-mêmes. » — 2 Corinthiens 13:5"
-                : "\"Examine yourselves to see whether you are in the faith; test yourselves.\" — 2 Corinthians 13:5"}
-            </em>
-          </p>
-          <p className="font-poppins text-[14px] text-black/60 dark:text-white/60 leading-relaxed">
-            {lang === "fr"
-              ? "Ces tests sont conçus pour vous aider à réfléchir sur votre marche spirituelle. Basés sur le principe de 2-3 témoins (Matthieu 18:16), un résultat indiquant 2+ domaines nécessitant une attention suggère des opportunités de croissance."
-              : "These tests are designed to help you reflect on your spiritual walk. Based on the principle of 2-3 witnesses (Matthew 18:16), a result indicating 2+ areas needing attention suggests opportunities for growth."}
-          </p>
         </div>
-      </div>
-
-      <Suspense fallback={null}>
-        <SiteFooter />
-      </Suspense>
+      </main>
+      <SiteFooter />
     </>
   );
 }
