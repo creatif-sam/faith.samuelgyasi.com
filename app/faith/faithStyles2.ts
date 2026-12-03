@@ -1,4 +1,4 @@
-﻿export const faithStyles2 = `
+export const faithStyles2 = `
 
 /* ── PILLARS OF PRACTICE ── */
 .fdp #practice { background:var(--bg); }
@@ -10,7 +10,7 @@
   overflow:hidden;
   opacity:0;transform:translateX(-20px);
   transition:opacity .7s ease,transform .7s ease,border-color .3s;
-  cursor:none;
+
 }
 .fdp .pr-item.visible { opacity:1;transform:none; }
 .fdp .pr-item:hover { border-color:rgba(255,222,89,.2); }
@@ -67,38 +67,6 @@
 }
 
 /* ── CONNECT ── */
-.fdp #connect {
-  background:var(--white);color:var(--bg);
-  padding:90px 56px;
-  display:flex;justify-content:space-between;align-items:center;
-  gap:60px;flex-wrap:wrap;
-}
-.fdp .connect-title {
-  font-family:var(--font-playfair),'Playfair Display',serif;
-  font-size:clamp(36px,5vw,68px);
-  color:var(--bg);line-height:1.05;
-}
-.fdp .connect-title em {
-  font-style:italic;
-  background:linear-gradient(90deg,#546cfa,#546cfa);
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
-  background-clip:text;
-}
-.fdp .connect-body {
-  font-size:17px;line-height:1.7;color:#555;
-  max-width:400px;margin-top:16px;font-style:italic;font-weight:300;
-}
-.fdp .connect-links {
-  display:flex;flex-direction:column;gap:2px;min-width:280px;
-}
-.fdp .c-link {
-  display:flex;justify-content:space-between;align-items:center;
-  padding:24px 32px;background:var(--bg);color:var(--white);
-  text-decoration:none;font-family:var(--font-playfair),'Playfair Display',serif;font-size:20px;
-  transition:background .3s,padding-left .3s;cursor:none;
-}
-.fdp .c-link:hover { background:#1a1814;padding-left:42px; }
-.fdp .c-link span { font-size:18px; }
 
 /* ── RESPONSIVE ── */
 /* ── BLOG STRIP ── */
@@ -145,7 +113,7 @@
   background:linear-gradient(90deg,#546cfa,#546cfa);
   color:#0a0a0a;
   text-decoration:none; transition:opacity .25s;
-  cursor:none;
+
 }
 .fdp .bs-btn:hover { opacity:.8; }
 .fdp .bs-btn.ghost {
@@ -154,17 +122,15 @@
 .fdp .bs-btn.ghost:hover { background:linear-gradient(90deg,#546cfa,#546cfa); color:#0a0a0a; border-color:transparent; }
 
 @media(max-width:900px){
-  .fdp nav { padding:18px 24px; }
-  .fdp .nav-links { display:none; }
   .fdp .section,.fdp .hero-text { padding-left:24px;padding-right:24px; }
   .fdp .beliefs-grid { grid-template-columns:1fr; }
-  .fdp .journey-layout { grid-template-columns:1fr; }
-  .fdp .journey-left { position:static; }
+  
+  
   .fdp .scripture-mosaic { grid-template-columns:1fr; }
   .fdp .sm-wide,.fdp .sm-tall { grid-column:span 1;grid-row:span 1; }
   .fdp .pr-item { grid-template-columns:60px 1fr; }
   .fdp .pr-desc { display:none; }
-  .fdp #connect { flex-direction:column; }
+  
   .fdp #reflection { padding:80px 24px; }
   .fdp .hero-scroll-hint { display:none; }
   .fdp .blog-strip { padding:60px 24px; }

@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Diamond, Sparkle, Target, type LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Diamond, Sparkle, Target, type LucideIcon } from "lucide-react";
 import { useLang } from "@/lib/i18n";
+import { localizedHref } from "@/lib/i18n/locale";
 import { valuesTranslations as t } from "@/lib/i18n/values";
 
 const VALUE_ICONS: Record<string, LucideIcon> = {
@@ -250,6 +252,26 @@ export function ValuesSection() {
         }
         .vs-card:hover .vs-card-body { color: var(--accent); }
 
+        .values-more {
+          margin-top: 40px;
+          text-align: center;
+        }
+        .values-more a {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          font-family: var(--font-poppins), 'Poppins', sans-serif;
+          font-size: 15px;
+          font-weight: 600;
+          color: var(--gold);
+          text-decoration: none;
+          border-bottom: 1px solid transparent;
+          padding-bottom: 2px;
+          transition: border-color .2s;
+        }
+        .values-more a:hover { border-bottom-color: currentColor; }
+        .values-more a:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 2px; }
+
         /* ── "3 E's" accent strip ── */
         .values-trio-strip {
           display: flex;
@@ -326,9 +348,15 @@ export function ValuesSection() {
 
       <div className="values-inner">
         <header className="values-header">
-          <p className="values-eyebrow">Core Values</p>
-          <h2 className="values-title">Faith, Grace &amp; <em>The Word</em></h2>
-          <p className="values-sub">Three pillars that anchor every step of this walk with God.</p>
+          <p className="values-eyebrow">{lang === "fr" ? "Valeurs fondamentales" : "Core Values"}</p>
+          <h2 className="values-title">
+            {lang === "fr" ? <>Foi, Grâce &amp; <em>La Parole</em></> : <>Faith, Grace &amp; <em>The Word</em></>}
+          </h2>
+          <p className="values-sub">
+            {lang === "fr"
+              ? "Trois convictions qui ancrent chaque pas de cette marche avec Dieu."
+              : "Three convictions that anchor every step of this walk with God."}
+          </p>
         </header>
 
         <div className="values-grid">
@@ -359,6 +387,13 @@ export function ValuesSection() {
             </div>
           ))}
         </div>
+
+        <p className="values-more">
+          <Link href={localizedHref(lang, "/faith")}>
+            {lang === "fr" ? "Découvrir mes convictions" : "Read more about what I believe"}
+            <ArrowRight size={15} aria-hidden />
+          </Link>
+        </p>
       </div>
     </section>
   );

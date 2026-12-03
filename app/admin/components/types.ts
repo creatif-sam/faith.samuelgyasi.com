@@ -296,6 +296,8 @@ export type Tab =
   | "faith-tests"
   | "tags"
   | "announcements"
-  | "participant-habits";
+  | "participant-habits"
+  | "credo"
+  | "my-story";
 
 export type MailSubTab = "campaigns" | "templates" | "compose" | "inbox" | "sent";

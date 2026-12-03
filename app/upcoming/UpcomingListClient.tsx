@@ -140,7 +140,7 @@ export default function UpcomingListClient({ initialEvents }: { initialEvents: U
       </div>
 
       {/* FOOTER */}
-      <SiteFooter />
+      <SiteFooter showNewsletter={false} />
     </>
   );
 }

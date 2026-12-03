@@ -4,26 +4,22 @@ import { faithStyles2 } from "./faithStyles2";
 
 import { useEffect, useRef, Suspense } from "react";
 import { SiteFooter } from "@/components/organisms/SiteFooter";
-import { TestimonialsClient } from "@/components/organisms/TestimonialsClient";
 import { useLang } from "@/lib/i18n";
 
 /* ── Atomic / Molecular components ── */
 import { FaithParticles }  from "./atoms/FaithParticles";
-import { FaithNav }        from "./molecules/FaithNav";
 import { FaithHero }       from "./molecules/FaithHero";
 import { FaithBeliefs }    from "./molecules/FaithBeliefs";
-import { FaithJourney }    from "./molecules/FaithJourney";
 import { FaithScriptures } from "./molecules/FaithScriptures";
 import { FaithPractice }   from "./molecules/FaithPractice";
 import { FaithReflection } from "./molecules/FaithReflection";
 import { FaithBlogStrip }  from "./molecules/FaithBlogStrip";
-import { FaithConnect }    from "./molecules/FaithConnect";
 
 const css = faithStyles1 + faithStyles2;
 
 
 export default function FaithPage() {
-  const { lang, toggleLang } = useLang();
+  const { lang } = useLang();
   const sectionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -37,7 +33,7 @@ export default function FaithPage() {
       { threshold: 0.12 }
     );
     document.querySelectorAll(
-      ".fdp .belief-card, .fdp .journey-entry, .fdp .sm-card, .fdp .pr-item"
+      ".fdp .belief-card, .fdp .sm-card, .fdp .pr-item"
     ).forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, [lang]);
@@ -48,9 +44,6 @@ export default function FaithPage() {
 
       {/* ── Ambient particles ── */}
       <FaithParticles />
-
-      {/* ── Navigation ── */}
-      <FaithNav lang={lang} onToggleLang={toggleLang} />
 
       {/* ── Hero ── */}
       <FaithHero lang={lang} />
@@ -71,9 +64,6 @@ export default function FaithPage() {
       {/* ── Core Beliefs ── */}
       <FaithBeliefs lang={lang} />
 
-      {/* ── Spiritual Journey ── */}
-      <FaithJourney lang={lang} />
-
       {/* ── Scripture Gallery ── */}
       <FaithScriptures lang={lang} />
 
@@ -86,11 +76,7 @@ export default function FaithPage() {
       {/* ── Blog Strip ── */}
       <FaithBlogStrip lang={lang} />
 
-      {/* ── Connect ── */}
-      <FaithConnect lang={lang} />
-
-      {/* ── Testimonials & Footer ── */}
-      <TestimonialsClient />
+      {/* ── Footer ── */}
       <Suspense fallback={null}><SiteFooter /></Suspense>
     </div>
   );

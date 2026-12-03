@@ -4,12 +4,6 @@
 export type Lang = "en" | "fr";
 
 export const faithTranslations = {
-  nav: {
-    back: { en: "Faith", fr: "Foi" },
-    logo: { en: "Samuel Kobina Gyasi", fr: "Samuel Kobina Gyasi" },
-    tag:  { en: "Beliefs", fr: "Convictions" },
-  },
-
   hero: {
     eyebrow: { en: "Faith · Belief · Conviction · Wisdom", fr: "Foi · Croyance · Conviction · Sagesse" },
     title:   { en: "Beliefs", fr: "Convictions" },
@@ -54,38 +48,6 @@ export const faithTranslations = {
         title:  { en: "Transformation from Within", fr: "Transformation de l'Intérieur" },
         body:   { en: "True change — in communities, in nations, in minds — begins not with systems or strategies but with the renewal of the human spirit. Samuel believes that inward transformation is the seed of all outward revolution.", fr: "Le vrai changement — dans les communautés, les nations, les esprits — ne commence pas par des systèmes ou des stratégies, mais par le renouvellement de l'esprit humain. Samuel croit que la transformation intérieure est la graine de toute révolution extérieure." },
         verse:  { en: "\"Do not conform to the pattern of this world, but be transformed by the renewing of your mind.\" — Romans 12:2", fr: "« Ne vous conformez pas au siècle présent, mais soyez transformés par le renouvellement de l'intelligence. » — Romains 12:2" },
-      },
-    ],
-  },
-
-  journey: {
-    label:    { en: "The Inner Story",             fr: "L'Histoire Intérieure" },
-    headline: { en: "A Pilgrim's",                 fr: "Le Chemin" },
-    headlineEm: { en: "Path",                      fr: "d'un Pèlerin" },
-    desc: {
-      en: "Faith is not a destination arrived at once. It is a road walked daily — through Ghana, through Morocco, through the halls of academia and the quiet rooms of prayer.",
-      fr: "La foi n'est pas une destination à laquelle on arrive une fois pour toutes. C'est une route parcourue chaque jour — à travers le Ghana, le Maroc, les couloirs de l'académie et les salles de prière.",
-    },
-    entries: [
-      {
-        title: { en: "Rooted in Ghana",             fr: "Enraciné au Ghana" },
-        body:  { en: "From the Ghana-China Friendship School to Saint John's, Samuel grew up in an environment where faith was woven into community life. The early discipline of stewardship — caring for others, showing up with integrity — was shaped by deeply held beliefs about service and honour.", fr: "De l'École d'Amitié Ghana-Chine à Saint John's, Samuel a grandi dans un environnement où la foi était tissée dans la vie communautaire. La discipline précoce de l'intendance — prendre soin des autres, agir avec intégrité — a été façonnée par des convictions profondes sur le service et l'honneur." },
-        verse: { en: "\"Start children off on the way they should go, and even when they are old they will not turn from it.\" — Proverbs 22:6", fr: "« Instruis l'enfant selon la voie qu'il doit suivre ; et quand il sera vieux, il ne s'en détournera pas. » — Proverbes 22:6" },
-      },
-      {
-        title: { en: "Stretched Across Borders",    fr: "Étendu Par-delà les Frontières" },
-        body:  { en: "Moving from Ghana to Morocco for university required more than academic ambition — it demanded a faith resilient enough to sustain through cultural displacement and personal challenge. In Fez and then Rabat, Samuel learned that conviction does not depend on geography.", fr: "Se déplacer du Ghana au Maroc pour l'université exigeait plus que de l'ambition académique — cela nécessitait une foi assez résiliente pour traverser le déracinement culturel et les défis personnels. À Fès puis à Rabat, Samuel a appris que la conviction ne dépend pas de la géographie." },
-        verse: { en: "\"Even though I walk through the darkest valley, I will fear no evil, for you are with me.\" — Psalm 23:4", fr: "« Quand je marche dans la vallée de l'ombre de la mort, je ne crains aucun mal, car tu es avec moi. » — Psaume 23:4" },
-      },
-      {
-        title: { en: "Scholarship as Testimony",    fr: "La Bourse comme Témoignage" },
-        body:  { en: "Four fully-funded scholarships — from the Government of Ghana, Golden Star Gold Mines, IBN ROCHD, and an Excellence Award — are not coincidences. Samuel views each as a tangible expression of providential favour: evidence that diligence and faith working together open doors no human hand alone could unlock.", fr: "Quatre bourses entièrement financées — du Gouvernement du Ghana, de Golden Star Gold Mines, d'IBN ROCHD et d'une récompense d'excellence — ne sont pas des coïncidences. Samuel les voit chacune comme une expression tangible de la faveur providentielle : la preuve que la diligence et la foi combinées ouvrent des portes qu'aucune main humaine seule ne pourrait déverrouiller." },
-        verse: { en: "\"Commit to the Lord whatever you do, and he will establish your plans.\" — Proverbs 16:3", fr: "« Recommande à l'Éternel tes œuvres, et tes projets réussiront. » — Proverbes 16:3" },
-      },
-      {
-        title: { en: "Collective Intelligence as Calling", fr: "L'Intelligence Collective comme Vocation" },
-        body:  { en: "The choice to study Collective Intelligence at UM6P is, for Samuel, a spiritual one. He sees the pursuit of shared knowledge, collaborative decision-making, and community empowerment as a form of sacred stewardship — using the mind God gave him to serve the world God loves.", fr: "Le choix d'étudier l'Intelligence Collective à l'UM6P est, pour Samuel, un choix spirituel. Il voit la recherche du savoir partagé, de la prise de décision collaborative et de l'autonomisation communautaire comme une forme de gérance sacrée — utiliser l'esprit que Dieu lui a donné pour servir le monde que Dieu aime." },
-        verse: { en: "\"Love the Lord your God with all your heart and with all your soul and with all your mind.\" — Matthew 22:37", fr: "« Tu aimeras le Seigneur, ton Dieu, de tout ton cœur, de toute ton âme, et de toute ta pensée. » — Matthieu 22:37" },
       },
     ],
   },
@@ -142,23 +104,6 @@ export const faithTranslations = {
     btnCredo: { en: "Statement of Faith",          fr: "Profession de Foi" },
   },
 
-  connect: {
-    title1:   { en: "Spiritual",                    fr: "Dialogue" },
-    title2:   { en: "Dialogue &",                   fr: "Spirituel &" },
-    titleEm:  { en: "Connection",                   fr: "Connexion" },
-    body: {
-      en: "Samuel welcomes conversations about faith, belief, Scripture, and the sacred journey of walking with God. Whether you have questions or simply seek prayer — you are welcome.",
-      fr: "Samuel accueille les conversations sur la foi, la croyance, l'Écriture et le chemin sacré de suivre Dieu. Que vous ayez des questions ou cherchiez simplement la prière — vous êtes le bienvenu.",
-    },
-    links: {
-      email:      { en: "Email Samuel",             fr: "Écrire à Samuel" },
-      credo:      { en: "My Story",                fr: "Mon Histoire" },
-      blog:       { en: "Faith Journal",            fr: "Journal de Foi" },
-    },
-  },
-
-  langToggle: { en: "FR", fr: "EN" },
-  langLabel:  { en: "Français", fr: "English" },
 };
 
 export type FaithTranslations = typeof faithTranslations;

@@ -1,4 +1,4 @@
-﻿export const faithStyles1 = `
+export const faithStyles1 = `
 
 /* ── DESIGN TOKENS ── */
 .fdp {
@@ -18,36 +18,12 @@
 }
 
 /* ── LANG TOGGLE ── */
-.fdp-lang-toggle {
-  background: transparent;
-  border: 1px solid rgba(255,222,89,0.3);
-  border-radius: 4px;
-  padding: 4px 10px;
-  font-family: 'Poppins', sans-serif;
-  font-size: 10px;
-  letter-spacing: .16em;
-  color: var(--dim);
-  cursor: pointer;
-  display: flex; align-items: center; gap: 6px;
-  transition: border-color .25s, color .25s;
-}
-.fdp-lang-toggle:hover { border-color: #546cfa; color: #546cfa; }
-.fdp-lang-toggle .active {
-  background: linear-gradient(90deg,#546cfa,#546cfa);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  font-weight: 700;
-}
-.fdp-lang-toggle .sep { opacity: .35; }
 
 body.on-fdp {
   background: #080807;
   color: #f0ece4;
   font-family: 'Poppins', sans-serif;
 }
-body.on-fdp .cursor { background: #7b8ffc; mix-blend-mode: normal; width: 8px; height: 8px; border-radius: 50%; }
-body.on-fdp .cursor-ring { border-color: rgba(123,143,252,.35); mix-blend-mode: normal; }
 
 /* ── AMBIENT PARTICLES ── */
 .fdp-particles { position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden; }
@@ -62,62 +38,6 @@ body.on-fdp .cursor-ring { border-color: rgba(123,143,252,.35); mix-blend-mode: 
   90%  { opacity:var(--op,.3); }
   100% { transform:translateY(-10vh) translateX(var(--drift,20px)); opacity:0; }
 }
-
-/* ── NAV ── */
-.fdp nav {
-  position:fixed;top:0;left:0;right:0;z-index:200;
-  padding:22px 56px;
-  display:flex;justify-content:space-between;align-items:center;
-  background:rgba(6,6,5,.96);backdrop-filter:blur(18px);
-  -webkit-backdrop-filter:blur(18px);
-  border-bottom:1px solid rgba(255,222,89,.08);
-}
-.fdp .nav-back {
-  font-family:'Poppins', sans-serif;font-size:10px;letter-spacing:.22em;
-  text-transform:uppercase;color:var(--dim);text-decoration:none;
-  display:flex;align-items:center;gap:10px;transition:color .3s;
-}
-.fdp .nav-back:hover { color:#546cfa; }
-.fdp .nav-back svg { flex-shrink:0; }
-.fdp .nav-logo {
-  font-family:var(--font-playfair),'Playfair Display',serif;font-size:17px;
-  color:var(--white);letter-spacing:.06em;
-}
-.fdp .nav-tag {
-  font-family:'Poppins', sans-serif;font-size:10px;
-  letter-spacing:.22em;
-  background:linear-gradient(90deg,#546cfa,#546cfa);
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
-  background-clip:text;
-  text-transform:uppercase;
-}
-
-/* ── NAV LINKS ── */
-.fdp .nav-links {
-  display:flex;align-items:center;gap:28px;
-}
-.fdp .nav-link {
-  font-family:'Poppins', sans-serif;font-size:9px;
-  letter-spacing:.2em;text-transform:uppercase;
-  color:var(--dim);text-decoration:none;
-  transition:color .25s;
-  position:relative;
-  padding-bottom:2px;
-}
-.fdp .nav-link::after {
-  content:'';position:absolute;bottom:0;left:0;right:0;height:1px;
-  background:linear-gradient(90deg,#546cfa,#546cfa);
-  transform:scaleX(0);transform-origin:left;
-  transition:transform .3s ease;
-}
-.fdp .nav-link:hover { color:#546cfa; }
-.fdp .nav-link:hover::after { transform:scaleX(1); }
-.fdp .nav-link--active {
-  background:linear-gradient(90deg,#546cfa,#546cfa);
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
-  background-clip:text;
-}
-.fdp .nav-link--active::after { transform:scaleX(1); }
 
 /* ── HERO ── */
 .fdp #hero {
@@ -263,7 +183,7 @@ body.on-fdp .cursor-ring { border-color: rgba(123,143,252,.35); mix-blend-mode: 
   position:relative;overflow:hidden;
   opacity:0;transform:translateY(28px);
   transition:opacity .8s ease,transform .8s ease,border-color .4s;
-  cursor:none;
+
 }
 .fdp .belief-card.visible { opacity:1;transform:none; }
 .fdp .belief-card:hover { border-color:rgba(255,222,89,.2); }
@@ -298,54 +218,6 @@ body.on-fdp .cursor-ring { border-color: rgba(123,143,252,.35); mix-blend-mode: 
 }
 
 /* ── SPIRITUAL JOURNEY ── */
-.fdp #journey { background:var(--bg); }
-.fdp .journey-layout {
-  display:grid;grid-template-columns:1fr 2fr;gap:80px;align-items:start;
-}
-.fdp .journey-left { position:sticky;top:120px; }
-.fdp .journey-headline {
-  font-family:var(--font-playfair),'Playfair Display',serif;
-  font-size:clamp(36px,4vw,56px);
-  color:var(--white);line-height:1.05;
-}
-.fdp .journey-headline em { font-style:italic;
-  background:linear-gradient(90deg,#546cfa,#546cfa);
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
-  background-clip:text;
-}
-.fdp .journey-desc {
-  font-size:17px;line-height:1.8;color:var(--dim);
-  margin-top:24px;font-style:italic;font-weight:300;
-}
-.fdp .journey-right { display:flex;flex-direction:column;gap:2px; }
-.fdp .journey-entry {
-  padding:40px 44px;background:var(--card);
-  border:1px solid var(--line);
-  border-left:3px solid transparent;
-  opacity:0;transform:translateX(20px);
-  transition:opacity .7s ease,transform .7s ease,border-left-color .4s,background .3s;
-  cursor:none;
-}
-.fdp .journey-entry.visible { opacity:1;transform:none; }
-.fdp .journey-entry:hover { border-left-color:#546cfa;background:#141210; }
-.fdp .je-title {
-  font-family:var(--font-playfair),'Playfair Display',serif;font-size:24px;
-  color:var(--white);
-}
-.fdp .je-body {
-  font-size:16px;line-height:1.75;color:var(--dim);
-  margin-top:12px;font-weight:300;
-}
-.fdp .je-verse {
-  margin-top:16px;padding:14px 20px;
-  border-left:2px solid rgba(255,222,89,.3);
-  font-family:var(--font-playfair),'Playfair Display',serif;font-style:italic;
-  font-size:14px;
-  background:linear-gradient(90deg,#546cfa,#546cfa);
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
-  background-clip:text;
-  opacity:.85;line-height:1.55;
-}
 
 /* ── SCRIPTURE GALLERY ── */
 .fdp #scriptures { background:var(--bg2); }
@@ -369,7 +241,7 @@ body.on-fdp .cursor-ring { border-color: rgba(123,143,252,.35); mix-blend-mode: 
   display:flex;flex-direction:column;justify-content:space-between;
   opacity:0;transform:scale(.97);
   transition:opacity .8s ease,transform .8s ease,border-color .4s;
-  cursor:none;min-height:200px;
+  min-height:200px;
 }
 .fdp .sm-card.visible { opacity:1;transform:scale(1); }
 .fdp .sm-card:hover { border-color:rgba(255,222,89,.2); }

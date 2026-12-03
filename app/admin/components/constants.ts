@@ -1,7 +1,7 @@
 ﻿import {
   LayoutDashboard, BarChart3, FileText, Users, MessageSquare,
   Mail, BookOpen, Star, Calendar, MessageSquarePlus,
-  GraduationCap, Images, UserCheck, Heart, List, ClipboardCheck, Tag, ScrollText, MessageCircle, Flame, Megaphone
+  GraduationCap, Images, UserCheck, Heart, List, ClipboardCheck, Tag, ScrollText, MessageCircle, Flame, Megaphone, Feather, BookUser
 } from "lucide-react";
 import { Tab } from "./types";
 
@@ -37,6 +37,8 @@ export const NAV = [
   { id: "trainings",            label: "Trainings",            Icon: GraduationCap     },
   { id: "upcoming",             label: "Upcoming",             Icon: Calendar          },
   { id: "participant-habits",   label: "Participant Habits",   Icon: Flame             },
+  { id: "credo",                label: "Credo (extra section)",    Icon: Feather           },
+  { id: "my-story",             label: "My Story (extra section)", Icon: BookUser          },
 ] as const satisfies readonly { id: Tab; label: string; Icon: React.ComponentType<{ size?: number }> }[];
 
 export const NAV_SORTED = [...NAV].sort((a, b) => {

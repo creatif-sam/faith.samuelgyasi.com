@@ -196,7 +196,7 @@ export default async function PrivacyPage() {
           </div>
         </div>
       </main>
-      <SiteFooter />
+      <SiteFooter showNewsletter={false} />
     </>
   );
 }

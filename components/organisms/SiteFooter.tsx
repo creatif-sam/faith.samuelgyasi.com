@@ -3,7 +3,7 @@
 import { useState, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowUpRight, Check, Loader2 } from "lucide-react";
+import { Check, Loader2, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/i18n/locale";
@@ -32,7 +32,6 @@ const ft = {
   alreadyBody:   { en: "Thank you for being here. The next letter will reach you as usual.", fr: "Merci d\u2019\u00eatre l\u00e0. La prochaine lettre vous parviendra comme d\u2019habitude." },
   colExplore:    { en: "Explore",     fr: "Explorer"    },
   colDiscover:   { en: "Discover",    fr: "D\u00e9couvrir" },
-  colConnect:    { en: "Connect",     fr: "Contact"     },
   colLegal:      { en: "Legal",       fr: "L\u00e9gal"  },
   linkFaith:     { en: "Faith & Beliefs", fr: "Foi & Convictions" },
   linkJournal:   { en: "Journal",     fr: "Journal"     },
@@ -42,7 +41,7 @@ const ft = {
   linkCredo:     { en: "Credo",       fr: "Credo"       },
   linkTestimonials: { en: "Testimonials", fr: "T\u00e9moignages" },
   linkUpcoming:  { en: "Upcoming",    fr: "\u00c0 Venir" },
-  linkEmail:     { en: "Email",       fr: "Email"       },
+  linkEmail:     { en: "Email Samuel", fr: "Écrire à Samuel" },
   linkPrivacy:   { en: "Privacy Policy", fr: "Politique de Confidentialit\u00e9" },
   copyright:     { en: "All rights reserved.", fr: "Tous droits réservés." },
   builtWith:     { en: "Built with purpose", fr: "Construit avec intention" },
@@ -293,6 +292,14 @@ export function SiteFooter({ showNewsletter = true }: { showNewsletter?: boolean
               {s.icon}
             </a>
           ))}
+          <a
+            href="mailto:impact@samuelgyasi.com"
+            aria-label={ft.linkEmail[lang]}
+            title="impact@samuelgyasi.com"
+            className="sf-social-icon"
+          >
+            <Mail size={16} strokeWidth={1.8} aria-hidden />
+          </a>
         </div>
       </div>
 
@@ -318,20 +325,6 @@ export function SiteFooter({ showNewsletter = true }: { showNewsletter?: boolean
             <li><Link href={localizedHref(lang, "/credo")}          className="sf-col-link">{ft.linkCredo[lang]}</Link></li>
             <li><Link href={localizedHref(lang, "/testimonials")}   className="sf-col-link">{ft.linkTestimonials[lang]}</Link></li>
             <li><Link href={localizedHref(lang, "/upcoming")}       className="sf-col-link">{ft.linkUpcoming[lang]}</Link></li>
-          </ul>
-        </div>
-
-        <div className="sf-col">
-          <p className="sf-col-label">{ft.colConnect[lang]}</p>
-          <ul className="sf-col-list">
-            <li><a href="mailto:impact@samuelgyasi.com" className="sf-col-link">{ft.linkEmail[lang]}</a></li>
-            {socialLinks.map((s) => (
-              <li key={s.label}>
-                <a href={s.href} target="_blank" rel="noopener noreferrer" className="sf-col-link" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                  {s.label} <ArrowUpRight size={11} />
-                </a>
-              </li>
-            ))}
           </ul>
         </div>
 
