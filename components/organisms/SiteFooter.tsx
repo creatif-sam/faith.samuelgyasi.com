@@ -2,7 +2,8 @@
 
 import { useState, useRef } from "react";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import Image from "next/image";
+import { ArrowUpRight, Check, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/i18n/locale";
@@ -11,20 +12,24 @@ import { useHoneypot } from "@/lib/useHoneypot";
 
 const ft = {
   tagline:       { en: "Rooted in the Word.\u2003Walking by Faith.\u2003Living for His Glory.", fr: "Ancr\u00e9 dans la Parole.\u2003Marchant par la Foi.\u2003Vivant pour Sa Gloire." },
-  nlHeading:     { en: "Join the Conversation",               fr: "Rejoindre la Conversation" },
-  nlSub:         { en: "Reflections on faith, scripture, and the sacred journey of walking with God \u2014 delivered to your inbox.", fr: "R\u00e9flexions sur la foi, les \u00c9critures et le voyage sacr\u00e9 de marcher avec Dieu \u2014 livr\u00e9es dans votre bo\u00eete mail." },
-  interestedIn:  { en: "I\u2019m interested in:",             fr: "Je m\u2019int\u00e9resse \u00e0\u00a0:" },
-  namePh:        { en: "Your name",                           fr: "Votre nom" },
-  nameLabel:     { en: "Name",                                fr: "Nom" },
-  emailPh:       { en: "Your email address",                  fr: "Votre adresse email" },
-  emailLabel:    { en: "Email address",                       fr: "Adresse email" },
-  btnIdle:       { en: "Subscribe \u2192",                    fr: "S\u2019abonner \u2192" },
-  btnLoading:    { en: "\u2026",                              fr: "\u2026" },
-  btnSuccess:    { en: "\u2713 Subscribed",                   fr: "\u2713 Abonn\u00e9" },
-  errEmail:      { en: "Please enter a valid email address.", fr: "Veuillez entrer une adresse email valide." },
-  errAlready:    { en: "You\u2019re already subscribed \u2014 thank you!", fr: "Vous \u00eates d\u00e9j\u00e0 abonn\u00e9 \u2014 merci\u00a0!" },
-  successMsg:    { en: "Subscribed! Expect words that matter.", fr: "Abonn\u00e9\u00a0! Attendez-vous \u00e0 des mots qui comptent." },
-  errGeneric:    { en: "Something went wrong. Please try again.", fr: "Une erreur s\u2019est produite. Veuillez r\u00e9essayer." },
+  nlEyebrow:     { en: "A note from Samuel",                  fr: "Un mot de Samuel" },
+  nlHeading:     { en: "Letters for the journey",             fr: "Des lettres pour le chemin" },
+  nlSub:         { en: "Now and then I write about what God is teaching me through Scripture and prayer. If you\u2019d like those letters in your inbox, leave your email below.", fr: "De temps en temps, j\u2019\u00e9cris sur ce que Dieu m\u2019enseigne \u00e0 travers les \u00c9critures et la pri\u00e8re. Si vous souhaitez recevoir ces lettres, laissez votre e-mail ci-dessous." },
+  interestedIn:  { en: "What would you like to hear more about?", fr: "De quoi aimeriez-vous que je parle davantage\u00a0?" },
+  optional:      { en: "optional",                            fr: "facultatif" },
+  namePh:        { en: "First name",                          fr: "Pr\u00e9nom" },
+  nameLabel:     { en: "First name (optional)",               fr: "Pr\u00e9nom (facultatif)" },
+  emailPh:       { en: "Email address",                       fr: "Adresse e-mail" },
+  emailLabel:    { en: "Email address",                       fr: "Adresse e-mail" },
+  btnIdle:       { en: "Subscribe",                           fr: "S\u2019abonner" },
+  btnLoading:    { en: "Subscribing\u2026",                  fr: "Inscription\u2026" },
+  fine:          { en: "No spam, ever. Your email stays private.", fr: "Jamais de spam. Votre e-mail reste priv\u00e9." },
+  errEmail:      { en: "That email doesn\u2019t look quite right. Could you check it?", fr: "Cet e-mail ne semble pas correct. Pouvez-vous le v\u00e9rifier\u00a0?" },
+  errGeneric:    { en: "Something went wrong on my side. Please try again in a moment.", fr: "Un probl\u00e8me est survenu de mon c\u00f4t\u00e9. Veuillez r\u00e9essayer dans un instant." },
+  doneTitle:     { en: "Thank you{name}!",                    fr: "Merci{name}\u00a0!" },
+  doneBody:      { en: "You\u2019re on the list. The next letter will find its way to you.", fr: "Vous \u00eates inscrit. La prochaine lettre arrivera jusqu\u2019\u00e0 vous." },
+  alreadyTitle:  { en: "You\u2019re already on the list",    fr: "Vous \u00eates d\u00e9j\u00e0 inscrit" },
+  alreadyBody:   { en: "Thank you for being here. The next letter will reach you as usual.", fr: "Merci d\u2019\u00eatre l\u00e0. La prochaine lettre vous parviendra comme d\u2019habitude." },
   colExplore:    { en: "Explore",     fr: "Explorer"    },
   colDiscover:   { en: "Discover",    fr: "D\u00e9couvrir" },
   colConnect:    { en: "Connect",     fr: "Contact"     },
@@ -39,7 +44,7 @@ const ft = {
   linkUpcoming:  { en: "Upcoming",    fr: "\u00c0 Venir" },
   linkEmail:     { en: "Email",       fr: "Email"       },
   linkPrivacy:   { en: "Privacy Policy", fr: "Politique de Confidentialit\u00e9" },
-  copyright:     { en: "All Rights Reserved", fr: "Tous Droits R\u00e9serv\u00e9s" },
+  copyright:     { en: "All rights reserved.", fr: "Tous droits réservés." },
   builtWith:     { en: "Built with purpose", fr: "Construit avec intention" },
 };
 
@@ -95,9 +100,12 @@ export function SiteFooter({ showNewsletter = true }: { showNewsletter?: boolean
   const [name, setName]           = useState("");
   const [email, setEmail]         = useState("");
   const [interests, setInterests] = useState<string[]>([]);
-  const [status, setStatus]       = useState<"idle" | "loading" | "success" | "error">("idle");
-  const [message, setMessage]     = useState("");
-  const inputRef                  = useRef<HTMLInputElement>(null);
+  const [status, setStatus]       = useState<"idle" | "loading" | "done" | "already" | "error">("idle");
+  const [emailError, setEmailError] = useState(false);
+  const [showTopics, setShowTopics] = useState(false);
+  const [doneName, setDoneName]   = useState("");
+  const emailRef                  = useRef<HTMLInputElement>(null);
+  const resultRef                 = useRef<HTMLDivElement>(null);
   const honeypot                  = useHoneypot();
 
   function toggleInterest(value: string) {
@@ -106,20 +114,27 @@ export function SiteFooter({ showNewsletter = true }: { showNewsletter?: boolean
     );
   }
 
+  function finish(result: "done" | "already") {
+    setDoneName(name.trim().split(/\s+/)[0] ?? "");
+    setStatus(result);
+    setName("");
+    setEmail("");
+    setInterests([]);
+    // Move focus to the thank-you note so screen readers announce it.
+    requestAnimationFrame(() => resultRef.current?.focus());
+  }
+
   async function handleSubscribe(e: React.FormEvent) {
     e.preventDefault();
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setStatus("error");
-      setMessage(ft.errEmail[lang]);
+    const cleanEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setEmailError(true);
+      emailRef.current?.focus();
       return;
     }
     if (honeypot.isBot()) {
       // Pretend success so the bot doesn't learn it was caught.
-      setStatus("success");
-      setMessage(ft.successMsg[lang]);
-      setName("");
-      setEmail("");
-      setInterests([]);
+      finish("done");
       return;
     }
     setStatus("loading");
@@ -127,102 +142,142 @@ export function SiteFooter({ showNewsletter = true }: { showNewsletter?: boolean
       const supabase = createClient();
       const { error } = await supabase
         .from("newsletter_subscribers")
-        .insert({ name: name.trim() || null, email: email.trim().toLowerCase(), interests });
-      if (error && error.code === "23505") {
-        setStatus("success");
-        setMessage(ft.errAlready[lang]);
-      } else if (error) {
-        throw error;
-      } else {
-        setStatus("success");
-        setMessage(ft.successMsg[lang]);
-        setName("");
-        setEmail("");
-        setInterests([]);
-      }
+        .insert({ name: name.trim() || null, email: cleanEmail, interests });
+      if (error && error.code === "23505") finish("already");
+      else if (error) throw error;
+      else finish("done");
     } catch {
       setStatus("error");
-      setMessage(ft.errGeneric[lang]);
     }
   }
+
+  const busy = status === "loading";
+  const finished = status === "done" || status === "already";
 
   return (
     <>
       {/* ── NEWSLETTER (above footer; hidden on sign-in and account pages) ── */}
       {showNewsletter && (
-        <div className="sf-newsletter">
+        <section className="sf-newsletter" aria-labelledby="sf-nl-heading">
           <div className="sf-nl-card">
-            {/* Decorative glow */}
-            <div className="sf-nl-glow" aria-hidden="true" />
+            <div className="sf-nl-from">
+              <Image src="/samuel-avatar.jpg" alt="" width={44} height={44} className="sf-nl-avatar" />
+              <span className="sf-nl-eyebrow">{ft.nlEyebrow[lang]}</span>
+            </div>
 
-            <p className="sf-nl-heading">{ft.nlHeading[lang]}</p>
-            <p className="sf-nl-sub">{ft.nlSub[lang]}</p>
-
-            <form className="sf-nl-form" onSubmit={handleSubscribe} noValidate>
-              <HoneypotField inputRef={honeypot.inputRef} />
-              {/* Interest pills */}
-              <div className="sf-nl-interests">
-                <p className="sf-nl-interests-label">{ft.interestedIn[lang]}</p>
-                <div className="sf-nl-pills">
-                  {INTERESTS.map((item) => (
-                    <button
-                      key={item.value}
-                      type="button"
-                      className={`sf-nl-pill${interests.includes(item.value) ? " sf-nl-pill--active" : ""}`}
-                      onClick={() => toggleInterest(item.value)}
-                      disabled={status === "loading" || status === "success"}
-                    >
-                      {item[lang]}
-                    </button>
-                  ))}
-                </div>
+            {finished ? (
+              <div ref={resultRef} tabIndex={-1} role="status" className="sf-nl-done">
+                <h2 id="sf-nl-heading" className="sf-nl-heading">
+                  {status === "already"
+                    ? ft.alreadyTitle[lang]
+                    : ft.doneTitle[lang].replace("{name}", doneName ? `, ${doneName}` : "")}
+                </h2>
+                <p className="sf-nl-sub">{status === "already" ? ft.alreadyBody[lang] : ft.doneBody[lang]}</p>
               </div>
+            ) : (
+              <>
+                <h2 id="sf-nl-heading" className="sf-nl-heading">{ft.nlHeading[lang]}</h2>
+                <p className="sf-nl-sub">{ft.nlSub[lang]}</p>
 
-              {/* Name + email row */}
-              <div className="sf-nl-input-row">
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={ft.namePh[lang]}
-                  className="sf-nl-input"
-                  disabled={status === "loading" || status === "success"}
-                  aria-label={ft.nameLabel[lang]}
-                  autoComplete="name"
-                />
-                <input
-                  ref={inputRef}
-                  type="email"
-                  value={email}
-                  onChange={(e) => { setEmail(e.target.value); setStatus("idle"); }}
-                  placeholder={ft.emailPh[lang]}
-                  className="sf-nl-input"
-                  disabled={status === "loading" || status === "success"}
-                  aria-label={ft.emailLabel[lang]}
-                />
-                <button
-                  type="submit"
-                  className="sf-nl-btn"
-                  disabled={status === "loading" || status === "success"}
+                <form
+                  className="sf-nl-form"
+                  onSubmit={handleSubscribe}
+                  onFocus={() => setShowTopics(true)}
+                  noValidate
                 >
-                  {status === "loading" ? ft.btnLoading[lang] : status === "success" ? ft.btnSuccess[lang] : ft.btnIdle[lang]}
-                </button>
-              </div>
+                  <HoneypotField inputRef={honeypot.inputRef} />
+                  <div className="sf-nl-fields">
+                    <label className="sf-nl-field sf-nl-field--name">
+                      <span className="sr-only">{ft.nameLabel[lang]}</span>
+                      <input
+                        type="text"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder={ft.namePh[lang]}
+                        className="sf-nl-input"
+                        disabled={busy}
+                        autoComplete="given-name"
+                        maxLength={80}
+                      />
+                    </label>
+                    <label className="sf-nl-field sf-nl-field--email">
+                      <span className="sr-only">{ft.emailLabel[lang]}</span>
+                      <input
+                        ref={emailRef}
+                        type="email"
+                        inputMode="email"
+                        autoComplete="email"
+                        enterKeyHint="send"
+                        required
+                        value={email}
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          if (emailError) setEmailError(false);
+                          if (status === "error") setStatus("idle");
+                        }}
+                        placeholder={ft.emailPh[lang]}
+                        className="sf-nl-input"
+                        disabled={busy}
+                        aria-invalid={emailError || undefined}
+                        aria-describedby={emailError ? "sf-nl-email-error" : undefined}
+                      />
+                    </label>
+                    <button type="submit" className="sf-nl-btn" disabled={busy}>
+                      {busy && <Loader2 size={15} className="sf-nl-spin" aria-hidden />}
+                      {busy ? ft.btnLoading[lang] : ft.btnIdle[lang]}
+                    </button>
+                  </div>
 
-              {message && (
-                <p className={`sf-nl-msg ${status === "error" ? "sf-nl-msg--error" : ""}`}>
-                  {message}
-                </p>
-              )}
-            </form>
+                  {emailError && (
+                    <p id="sf-nl-email-error" className="sf-nl-error" role="alert">{ft.errEmail[lang]}</p>
+                  )}
+                  {status === "error" && (
+                    <p className="sf-nl-error" role="alert">{ft.errGeneric[lang]}</p>
+                  )}
+
+                  {/* Topics appear once the visitor starts filling in the form. */}
+                  <div className={`sf-nl-topics${showTopics ? " is-open" : ""}`} aria-hidden={!showTopics}>
+                    <div className="sf-nl-topics-inner">
+                      <p className="sf-nl-topics-label" id="sf-nl-topics-label">
+                        {ft.interestedIn[lang]} <span>({ft.optional[lang]})</span>
+                      </p>
+                      <div className="sf-nl-pills" role="group" aria-labelledby="sf-nl-topics-label">
+                        {INTERESTS.map((item) => {
+                          const on = interests.includes(item.value);
+                          return (
+                            <button
+                              key={item.value}
+                              type="button"
+                              className={`sf-nl-pill${on ? " sf-nl-pill--active" : ""}`}
+                              aria-pressed={on}
+                              tabIndex={showTopics ? 0 : -1}
+                              onClick={() => toggleInterest(item.value)}
+                              disabled={busy}
+                            >
+                              {on && <Check size={13} strokeWidth={2.5} aria-hidden />}
+                              {item[lang]}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="sf-nl-fine">{ft.fine[lang]}</p>
+                </form>
+              </>
+            )}
           </div>
-        </div>
+        </section>
       )}
 
       <footer className="sf-footer">
       <div className="sf-top">
         <div className="sf-brand">
-          <div className="sf-brand-name">Samuel Kobina Gyasi</div>
+          <div className="sf-brand-name">
+            <Image src="/logo-mark.svg" alt="" width={34} height={32} className="sf-brand-mark" unoptimized />
+            Samuel Kobina Gyasi
+          </div>
           <p className="sf-brand-tagline">{ft.tagline[lang]}</p>
         </div>
         <div className="sf-social-row">
@@ -291,7 +346,7 @@ export function SiteFooter({ showNewsletter = true }: { showNewsletter?: boolean
       {/* ── BOTTOM BAR ── */}
       <div className="sf-rule" />
       <div className="sf-bottom">
-        <span className="sf-copy" suppressHydrationWarning>© {new Date().getFullYear()} Samuel Kobina Gyasi · {ft.copyright[lang]}</span>
+        <span className="sf-copy" suppressHydrationWarning>© {new Date().getFullYear()} Samuel Kobina Gyasi. {ft.copyright[lang]}</span>
         <span className="sf-credit">{ft.builtWith[lang]} · samuelgyasi.com</span>
       </div>
     </footer>

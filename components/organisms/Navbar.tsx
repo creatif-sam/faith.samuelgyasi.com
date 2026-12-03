@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { User } from "lucide-react";
@@ -41,8 +42,14 @@ export function Navbar() {
     <>
       {/* ── NAV BAR ── */}
       <nav className={`portfolio-nav nav-modern ${scrolled ? "nav-scrolled" : ""}`}>
-        <Link href={localizedHref(lang, "/")} className="nav-logo-modern" onClick={close}>
-          <span className="nav-logo-initials">SKG</span>
+        <Link
+          href={localizedHref(lang, "/")}
+          className="nav-logo-modern"
+          onClick={close}
+          aria-label={lang === "fr" ? "Samuel Kobina Gyasi, accueil" : "Samuel Kobina Gyasi, home"}
+        >
+          <Image src="/logo-mark.svg" alt="" width={36} height={34} className="nav-logo-mark" priority unoptimized />
+          <span className="nav-logo-name" aria-hidden>Samuel Kobina Gyasi</span>
         </Link>
 
         {/* Desktop links */}

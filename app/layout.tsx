@@ -81,10 +81,10 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     icons: {
       icon: [
-        { url: "/favicon.png", type: "image/png" },
+        { url: "/icon.svg", type: "image/svg+xml" },
+        { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
       ],
-      shortcut: "/favicon.png",
-      apple: "/favicon.png",
+      apple: "/apple-touch-icon.png",
     },
     robots: {
       index: true,

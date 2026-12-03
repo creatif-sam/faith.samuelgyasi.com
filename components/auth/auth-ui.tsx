@@ -34,7 +34,7 @@ export function AuthCard({
             <Icon className="h-7 w-7" />
           </div>
         ) : (
-          <Image src="/favicon.png" alt="Samuel Kobina Gyasi" width={64} height={64} className="mb-4 h-16 w-16" priority />
+          <Image src="/logo-mark.svg" alt="Samuel Kobina Gyasi" width={60} height={56} className="mb-5 h-14 w-auto" priority unoptimized />
         )}
         <h1 className="font-[family-name:var(--font-playfair)] text-3xl font-semibold tracking-tight text-foreground">
           {title}

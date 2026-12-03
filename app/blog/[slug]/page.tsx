@@ -154,7 +154,7 @@ export default async function FaithBlogPostPage({ params }: Props) {
       "@type": "Person",
       name: "Samuel Kobina Gyasi",
       url: SITE_URL,
-      logo: { "@type": "ImageObject", url: `${SITE_URL}/favicon.png` },
+      logo: { "@type": "ImageObject", url: `${SITE_URL}/icon-512.png` },
     },
   };
 
