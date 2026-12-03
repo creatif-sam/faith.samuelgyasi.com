@@ -2,25 +2,50 @@
 
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { useLang } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
+import { ArrowLeft, Mail, MailCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { AuthCard, AuthError, AuthField, AuthSubmit, friendlyAuthError } from "@/components/auth/auth-ui";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://faith.samuelgyasi.com";
+
+const copy = {
+  en: {
+    title: "Forgot your password?",
+    subtitle: "Enter your email and we'll send you a link to choose a new one.",
+    email: "Email address",
+    emailPlaceholder: "you@example.com",
+    submit: "Send reset link",
+    submitting: "Sending…",
+    back: "Back to sign in",
+    sentTitle: "Check your email",
+    sentBody: (email: string) =>
+      `If an account exists for ${email}, you'll receive a link to reset your password. It can take a minute, so check your spam folder too.`,
+    resend: "Didn't get it? Try again",
+  },
+  fr: {
+    title: "Mot de passe oublié ?",
+    subtitle: "Saisissez votre e-mail et nous vous enverrons un lien pour en choisir un nouveau.",
+    email: "Adresse e-mail",
+    emailPlaceholder: "vous@exemple.com",
+    submit: "Envoyer le lien",
+    submitting: "Envoi…",
+    back: "Retour à la connexion",
+    sentTitle: "Vérifiez votre e-mail",
+    sentBody: (email: string) =>
+      `Si un compte existe pour ${email}, vous recevrez un lien pour réinitialiser votre mot de passe. Cela peut prendre une minute ; vérifiez aussi vos spams.`,
+    resend: "Rien reçu ? Réessayer",
+  },
+};
 
 export function ForgotPasswordForm({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<"div">) {
+  const { lang } = useLang();
+  const t = copy[lang];
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -33,74 +58,53 @@ export function ForgotPasswordForm({
     setError(null);
 
     try {
-      // The url which will be included in the email. This URL needs to be configured in your redirect URLs in the Supabase dashboard at https://supabase.com/dashboard/project/_/auth/url-configuration
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      // The link in the email must be allowed in Supabase → Auth → URL configuration.
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: `${siteUrl}/auth/update-password`,
       });
       if (error) throw error;
       setSuccess(true);
-    } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "An error occurred");
+    } catch (err: unknown) {
+      setError(friendlyAuthError(err, lang));
     } finally {
       setIsLoading(false);
     }
   };
 
+  const backLink = (
+    <Link href="/auth/login" className="inline-flex items-center gap-1.5 font-medium text-primary underline-offset-4 hover:underline">
+      <ArrowLeft className="h-3.5 w-3.5" />
+      {t.back}
+    </Link>
+  );
+
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       {success ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-2xl">Check Your Email</CardTitle>
-            <CardDescription>Password reset instructions sent</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              If you registered using your email and password, you will receive
-              a password reset email.
-            </p>
-          </CardContent>
-        </Card>
+        <AuthCard icon={MailCheck} title={t.sentTitle} subtitle={t.sentBody(email.trim())} footer={backLink}>
+          <Button type="button" variant="outline" className="h-11 w-full" onClick={() => setSuccess(false)}>
+            {t.resend}
+          </Button>
+        </AuthCard>
       ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-2xl">Reset Your Password</CardTitle>
-            <CardDescription>
-              Type in your email and we&apos;ll send you a link to reset your
-              password
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleForgotPassword}>
-              <div className="flex flex-col gap-6">
-                <div className="grid gap-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="m@example.com"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </div>
-                {error && <p className="text-sm text-red-500">{error}</p>}
-                <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? "Sending..." : "Send reset email"}
-                </Button>
-              </div>
-              <div className="mt-4 text-center text-sm">
-                Already have an account?{" "}
-                <Link
-                  href="/auth/login"
-                  className="underline underline-offset-4"
-                >
-                  Login
-                </Link>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
+        <AuthCard title={t.title} subtitle={t.subtitle} footer={backLink}>
+          <form onSubmit={handleForgotPassword} className="flex flex-col gap-5">
+            <AuthError message={error} />
+            <AuthField
+              id="email"
+              label={t.email}
+              icon={Mail}
+              type="email"
+              autoComplete="email"
+              inputMode="email"
+              placeholder={t.emailPlaceholder}
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            <AuthSubmit loading={isLoading} label={t.submit} loadingLabel={t.submitting} />
+          </form>
+        </AuthCard>
       )}
     </div>
   );

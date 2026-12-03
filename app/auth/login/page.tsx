@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AuthPage } from "@/components/auth/auth-ui";
 import { LoginForm } from "@/components/login-form";
 
 export const metadata: Metadata = {
@@ -8,8 +9,8 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <div className="w-full max-w-md pb-8 pt-20 md:pt-24">
+    <AuthPage>
       <LoginForm />
-    </div>
+    </AuthPage>
   );
 }
