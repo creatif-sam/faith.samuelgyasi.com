@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { User } from "lucide-react";
+import { ThemeMenu } from "@/components/theme-switcher";
 import { useLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/i18n/locale";
 import { navTranslations as t } from "@/lib/i18n/nav";
@@ -70,7 +71,9 @@ export function Navbar() {
             <span className="nlb-sep">|</span>
             <span className={lang === "fr" ? "nlb-active" : ""}>FR</span>
           </button>
-          
+
+          <ThemeMenu />
+
           {/* Keep this visible on desktop, hidden on mobile navbar */}
           <Link
             href="/auth/login"

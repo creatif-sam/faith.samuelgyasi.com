@@ -10,7 +10,7 @@ interface ProvidersProps {
 
 export function Providers({ children, initialLang }: ProvidersProps) {
   return (
-    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
       <LangProvider initialLang={initialLang}>
         {children}
       </LangProvider>

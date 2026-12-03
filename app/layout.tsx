@@ -10,7 +10,6 @@ import { NavWrapper } from "@/components/organisms/NavWrapper";
 import { AnnouncementBar } from "@/components/organisms/AnnouncementBar";
 import { AnnouncementPopup } from "@/components/organisms/AnnouncementPopup";
 import { FeedbackWidget } from "@/components/organisms/FeedbackWidget";
-import { ThemeSwitcher } from "@/components/theme-switcher";
 import { resolveLocale, pageAlternates, SITE_URL } from "@/lib/seo";
 
 const playfair = Playfair_Display({
@@ -166,7 +165,6 @@ export default async function RootLayout({
           <AnnouncementBar />
           <NavWrapper />
           {children}
-          <ThemeSwitcher />
           <FeedbackWidget />
           <CookieBanner />
           <AnnouncementPopup />
