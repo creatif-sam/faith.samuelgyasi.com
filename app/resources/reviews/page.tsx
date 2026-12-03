@@ -21,64 +21,6 @@ interface BookReview {
   created_at: string;
 }
 
-const SAMPLE_REVIEWS: BookReview[] = [
-  {
-    id: "r1",
-    title: "Mere Christianity",
-    author: "C.S. Lewis",
-    description: "Lewis builds the case for Christianity not through sentiment but through rigorous argument. What struck me most was his treatment of morality as a pointer to a transcendent lawgiver. A book that is both philosophically demanding and spiritually clarifying — I return to it every year.",
-    cover_url: null,
-    rating: 5,
-    category: "Theology",
-    published: true,
-    created_at: "2026-02-10",
-  },
-  {
-    id: "r2",
-    title: "Servant Leadership",
-    author: "Robert K. Greenleaf",
-    description: "The foundational text for anyone serious about leading through service. Greenleaf's central insight — that the greatest leaders are first servants — resonates deeply with the model of Jesus. This book gave me language for what I had already observed in the best leaders I admired.",
-    cover_url: null,
-    rating: 5,
-    category: "Leadership",
-    published: true,
-    created_at: "2025-11-05",
-  },
-  {
-    id: "r3",
-    title: "The Ruthless Elimination of Hurry",
-    author: "John Mark Comer",
-    description: "An urgent and deeply personal book about the modern affliction of busyness. Comer diagnoses hurry as a spiritual disease and calls readers back to the unhurried life of Jesus. It challenged me to protect margin and presence with the same discipline I apply to productivity.",
-    cover_url: null,
-    rating: 4,
-    category: "Spiritual Formation",
-    published: true,
-    created_at: "2025-08-22",
-  },
-  {
-    id: "r4",
-    title: "The Power of the Other",
-    author: "Henry Cloud",
-    description: "Cloud makes a compelling case that human beings are not designed for isolation — growth happens in connection. The science of attachment he presents confirms what the Church has always practiced: no one thrives alone. An essential read for leaders who want to build real community.",
-    cover_url: null,
-    rating: 4,
-    category: "Leadership & Psychology",
-    published: true,
-    created_at: "2025-05-14",
-  },
-  {
-    id: "r5",
-    title: "Half the Sky",
-    author: "Nicholas D. Kristof & Sheryl WuDunn",
-    description: "A gut-wrenching and ultimately hopeful account of the oppression of women globally — and the individuals who are fighting to change it. This book did not just inform me; it convicted me. If you are serious about justice, read this book and be changed by it.",
-    cover_url: null,
-    rating: 5,
-    category: "Justice & Society",
-    published: true,
-    created_at: "2024-12-01",
-  },
-];
-
 const CATS = ["All", "Theology", "Leadership", "Spiritual Formation", "Leadership & Psychology", "Justice & Society"];
 
 const css = `
@@ -250,7 +192,8 @@ function fmt(d: string) {
 
 export default function BookReviewsPage() {
   const { lang } = useLang();
-  const [reviews, setReviews] = useState<BookReview[]>(SAMPLE_REVIEWS);
+  const [reviews, setReviews] = useState<BookReview[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [activeCat, setActiveCat] = useState("All");
 
   const load = useCallback(async () => {
@@ -263,9 +206,11 @@ export default function BookReviewsPage() {
         .eq("published", true)
         .order("sort_order", { ascending: true })
         .order("created_at", { ascending: false });
-      if (data && data.length > 0) setReviews(data);
+      setReviews(data ?? []);
     } catch {
-      // fallback to sample data
+      // Leave the list empty; the "coming soon" message shows instead.
+    } finally {
+      setLoaded(true);
     }
   }, []);
 
@@ -306,7 +251,7 @@ export default function BookReviewsPage() {
         </div>
 
         {/* ── FILTERS ── */}
-        <div className="reviews-filters">
+        {reviews.length > 0 && <div className="reviews-filters">
           {allCats.map((cat) => (
             <button
               key={cat}
@@ -316,12 +261,16 @@ export default function BookReviewsPage() {
               {cat}
             </button>
           ))}
-        </div>
+        </div>}
 
         {/* ── LIST ── */}
         <div className="reviews-list">
-          {displayed.length === 0 ? (
-            <p className="reviews-empty">No reviews in this category yet.</p>
+          {!loaded ? null : reviews.length === 0 ? (
+            <p className="reviews-empty">
+              {lang === "fr" ? "Bientôt disponible. De nouvelles critiques arrivent." : "Coming soon. New book reviews are on their way."}
+            </p>
+          ) : displayed.length === 0 ? (
+            <p className="reviews-empty">{lang === "fr" ? "Aucune critique dans cette catégorie pour le moment." : "No reviews in this category yet."}</p>
           ) : (
             displayed.map((review, i) => (
               <Link key={review.id} href={localizedHref(lang, `/resources/${review.id}`)} className="rv-card" style={{ transitionDelay: `${i * 0.05}s` }}>

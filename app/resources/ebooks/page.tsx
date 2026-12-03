@@ -19,39 +19,6 @@ interface Ebook {
   created_at: string;
 }
 
-const SAMPLE_EBOOKS: Ebook[] = [
-  {
-    id: "e1",
-    title: "Faith Over Fear: A Practical Guide to Trusting God in Every Season",
-    description: "An intimate reflection on what it means to walk by faith when circumstances push us toward anxiety. Drawing from Scripture, prayer, and lived experience, this essay offers a roadmap for cultivating radical trust in God.",
-    cover_url: null,
-    download_url: null,
-    category: "Faith & Spirituality",
-    published: true,
-    created_at: "2026-01-15",
-  },
-  {
-    id: "e2",
-    title: "The Collective Intelligence of the Body of Christ",
-    description: "Applying collective intelligence principles to the Church — how congregations discern together, make decisions in community, and unlock the wisdom distributed across all members. A bridge between social science and theological practice.",
-    cover_url: null,
-    download_url: null,
-    category: "Leadership & Community",
-    published: true,
-    created_at: "2025-09-20",
-  },
-  {
-    id: "e3",
-    title: "Servant Leadership: The Biblical Blueprint",
-    description: "What does it mean to lead like Jesus? This short book unpacks the servant-leadership model through the life of Christ, the letters of Paul, and the hard-won lessons of leading communities from Ghana to Morocco.",
-    cover_url: null,
-    download_url: null,
-    category: "Leadership",
-    published: true,
-    created_at: "2025-06-01",
-  },
-];
-
 const css = `
 .ebooks-pg {
   background: var(--black);
@@ -216,7 +183,7 @@ const css = `
 .ebooks-empty {
   font-family: var(--font-poppins), 'Poppins', sans-serif;
   font-size: 22px; font-style: italic; color: color-mix(in srgb, var(--white) 35%, transparent);
-  padding: 80px; text-align: center;
+  padding: 80px 24px; text-align: center; grid-column: 1 / -1;
 }
 
 @media (max-width: 900px) {
@@ -234,7 +201,8 @@ function fmt(d: string) {
 
 export default function EbooksPage() {
   const { lang } = useLang();
-  const [ebooks, setEbooks] = useState<Ebook[]>(SAMPLE_EBOOKS);
+  const [ebooks, setEbooks] = useState<Ebook[]>([]);
+  const [loaded, setLoaded] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -246,9 +214,11 @@ export default function EbooksPage() {
         .eq("published", true)
         .order("sort_order", { ascending: true })
         .order("created_at", { ascending: false });
-      if (data && data.length > 0) setEbooks(data);
+      setEbooks(data ?? []);
     } catch {
-      // fallback to sample data
+      // Leave the list empty; the "coming soon" message shows instead.
+    } finally {
+      setLoaded(true);
     }
   }, []);
 
@@ -284,8 +254,10 @@ export default function EbooksPage() {
 
         {/* ── GRID ── */}
         <div className="ebooks-grid">
-          {ebooks.length === 0 ? (
-            <p className="ebooks-empty">No eBooks published yet. Check back soon.</p>
+          {!loaded ? null : ebooks.length === 0 ? (
+            <p className="ebooks-empty">
+              {lang === "fr" ? "Bientôt disponible. De nouveaux livres arrivent." : "Coming soon. New eBooks are on their way."}
+            </p>
           ) : (
             ebooks.map((book, i) => (
               <div key={book.id} className="ebook-card" style={{ transitionDelay: `${i * 0.06}s` }}>
