@@ -218,7 +218,7 @@ export function useAdminPage() {
     tab, setTab, searchQuery, setSearchQuery, searchOpen, setSearchOpen,
     mailSub, setMailSub, navOpen, setNavOpen, theme, setTheme,
     adminEmail, loading, notifications, notifOpen, setNotifOpen,
-    posts, blogSeries, blogTags, subs, msgs, logs, inbox, templates, campaigns,
+    posts, setPosts, blogSeries, blogTags, subs, msgs, logs, inbox, templates, campaigns,
     showCampaign, editCampaign, setShowCampaign,
     analytics, testimonials, libraryItems, upcomingEvents, feedbacks,
     blogComments, trainings, galleryThemes, eventRegistrations,

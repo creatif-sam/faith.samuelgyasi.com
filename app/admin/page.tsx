@@ -47,7 +47,7 @@ export default function AdminPage() {
               tab={state.tab} db={state.db} load={state.load}
               ask={state.ask} modals={state.modals} setConfirm={state.setConfirm}
               onNav={state.go} mailSub={state.mailSub} setMailSub={state.setMailSub}
-              posts={state.posts} blogSeries={state.blogSeries} blogTags={state.blogTags}
+              posts={state.posts} setPosts={state.setPosts} blogSeries={state.blogSeries} blogTags={state.blogTags}
               subs={state.subs} msgs={state.msgs} logs={state.logs}
               inbox={state.inbox} templates={state.templates} campaigns={state.campaigns} analytics={state.analytics}
               testimonials={state.testimonials} libraryItems={state.libraryItems}

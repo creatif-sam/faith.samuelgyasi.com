@@ -1,4 +1,5 @@
 "use client";
+import type { Dispatch, SetStateAction } from "react";
 import { SupabaseClient } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import type {
@@ -39,7 +40,7 @@ interface Props {
   setConfirm: (v: { msg: string; fn: () => Promise<void> } | null) => void;
   onNav: (t: Tab) => void;
   mailSub: MailSubTab; setMailSub: (v: MailSubTab) => void;
-  posts: BlogPost[]; blogSeries: BlogSeries[]; blogTags: BlogTag[];
+  posts: BlogPost[]; setPosts: Dispatch<SetStateAction<BlogPost[]>>; blogSeries: BlogSeries[]; blogTags: BlogTag[];
   subs: Subscriber[]; msgs: Message[]; logs: EmailLog[];
   inbox: InboundEmail[]; templates: EmailTemplate[]; campaigns: EmailCampaign[]; analytics: AnalyticsData | null;
   testimonials: Testimonial[]; libraryItems: LibraryItem[];
@@ -50,7 +51,7 @@ interface Props {
   faithTests: FaithTest[]; users: AuthUserRow[]; announcements: Announcement[];
 }
 
-export default function AdminTabContent({ tab, db, load, ask, modals, setConfirm, onNav, mailSub, setMailSub, posts, blogSeries, blogTags, subs, msgs, logs, inbox, templates, campaigns, analytics, testimonials, libraryItems, upcomingEvents, feedbacks, blogComments, trainings, galleryThemes, eventRegistrations, prayerSubmissions, discipleshipContent, disciples, faithTests, users, announcements }: Props) {
+export default function AdminTabContent({ tab, db, load, ask, modals, setConfirm, onNav, mailSub, setMailSub, posts, setPosts, blogSeries, blogTags, subs, msgs, logs, inbox, templates, campaigns, analytics, testimonials, libraryItems, upcomingEvents, feedbacks, blogComments, trainings, galleryThemes, eventRegistrations, prayerSubmissions, discipleshipContent, disciples, faithTests, users, announcements }: Props) {
   return (
     <>
       {tab === "overview" && <OverviewTab posts={posts} subs={subs} msgs={msgs} logs={logs} analytics={analytics} onNav={onNav} />}
@@ -58,17 +59,20 @@ export default function AdminTabContent({ tab, db, load, ask, modals, setConfirm
       {tab === "users" && <UsersTab users={users} />}
       {tab === "logs" && <LogsTab logs={logs} />}
       {tab === "posts" && (
-        <PostsTab posts={posts}
+        <PostsTab posts={posts} series={blogSeries} comments={blogComments} db={db}
           onNew={() => modals.openPost(null)} onEdit={(p) => modals.openPost(p)}
           onDelete={(id, title) => ask(`Delete "${title}"?`, async () => {
             const { error } = await db.from("blog_posts").delete().eq("id", id);
             if (error) { toast.error("Delete failed"); return; }
-            toast.success("Post deleted"); await load();
+            // Update the list in place instead of reloading every admin table.
+            setPosts((prev) => prev.filter((p) => p.id !== id));
+            toast.success("Post deleted");
           })}
           onToggle={async (id, val) => {
             const { error } = await db.from("blog_posts").update({ published: val }).eq("id", id);
             if (error) { toast.error("Update failed"); return; }
-            toast.success(val ? "Published" : "Unpublished"); await load();
+            setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, published: val } : p)));
+            toast.success(val ? "Published" : "Unpublished");
           }}
           onViewReviews={(p) => modals.openReviews(p)}
         />
