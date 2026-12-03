@@ -77,7 +77,7 @@ export function BlogSidebar({
                   <Link href={localizedHref(lang, `/blog/${post.slug}`)} className="bsw-recent-item">
                     <div className="bsw-recent-thumb">
                       {img ? (
-                        <img src={img.url} alt={getTitle(post)} />
+                        <img src={img.url} alt={getTitle(post)} loading="lazy" decoding="async" />
                       ) : (
                         <BookOpen size={16} />
                       )}

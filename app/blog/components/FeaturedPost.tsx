@@ -1,8 +1,10 @@
+"use client";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { BookOpen, Folder } from "lucide-react";
 import type { DbPost } from "../blogHelpers";
-import { getPostImage, getCategoryLabel } from "../blogHelpers";
+import { getPostImage, getCategoryLabel, isOptimizableImage } from "../blogHelpers";
 
 interface FeaturedPostProps {
   post: DbPost;
@@ -15,17 +17,24 @@ interface FeaturedPostProps {
 
 export default function FeaturedPost({ post, lang, showDates, getTitle, getExcerpt, seriesName }: FeaturedPostProps) {
   const img = getPostImage(post);
+  // The featured card is wide, so ask YouTube for the HD thumbnail first; not
+  // every video has one, so fall back to the standard one if it fails.
+  const hd = img?.isYoutube ? img.url.replace("/hqdefault.jpg", "/maxresdefault.jpg") : null;
+  const [failedHd, setFailedHd] = useState(false);
+  const src = hd && !failedHd ? hd : img?.url;
   return (
     <Link href={`/${lang}/blog/${post.slug}`} className="fb-featured">
       <div className="fb-featured-cover">
         {img ? (
           <Image
-            src={img.url}
+            src={src!}
             alt={getTitle(post)}
             fill
             sizes="(max-width: 900px) 100vw, 900px"
             className="fb-featured-cover-img"
             priority
+            unoptimized={!isOptimizableImage(img.url)}
+            onError={() => { if (hd && !failedHd) setFailedHd(true); }}
           />
         ) : (
           <div className="fb-cover-placeholder"><BookOpen size={48} /></div>

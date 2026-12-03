@@ -1,10 +1,9 @@
 "use client";
 import { blogStyles } from "./blogStyles";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { X, ArrowLeft } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import { useLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/i18n/locale";
 import Breadcrumbs from "@/components/atoms/Breadcrumbs";
@@ -17,6 +16,7 @@ import type { DbPost, BlogSeries } from "./blogHelpers";
 import { CATEGORY_LABELS } from "./blogHelpers";
 import FeaturedPost from "./components/FeaturedPost";
 import PostCard from "./components/PostCard";
+import { BlogListSkeleton } from "./components/BlogSkeleton";
 
 interface BlogContentProps {
   initialPosts: DbPost[];
@@ -25,45 +25,52 @@ interface BlogContentProps {
 
 function BlogContent({ initialPosts, initialSeriesList }: BlogContentProps) {
   const { lang } = useLang();
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const seriesSlug = searchParams?.get("series");
   const activeCat = searchParams?.get("category") ?? "all";
+  // Sort order and page live in the URL so Back from an article returns the
+  // reader to the same page of results.
+  const sortOrder: "newest" | "oldest" = searchParams?.get("sort") === "oldest" ? "oldest" : "newest";
+  const page = Math.max(1, Number(searchParams?.get("page")) || 1);
 
-  const [posts, setPosts] = useState<DbPost[]>(initialPosts);
-  const [searchQuery, setSearchQuery] = useState<string>("");
-  const [loading, setLoading] = useState(false);
-  const [currentSeries, setCurrentSeries] = useState<BlogSeries | null>(null);
-  const [seriesList, setSeriesList] = useState<BlogSeries[]>(initialSeriesList);
-  const [seriesLoading, setSeriesLoading] = useState(false);
+  // The server already loaded posts and series; no second fetch in the browser.
+  const posts = initialPosts;
+  const seriesList = initialSeriesList;
+  const currentSeries = useMemo(
+    () => (seriesSlug ? seriesList.find((s) => s.slug === seriesSlug) ?? null : null),
+    [seriesList, seriesSlug],
+  );
+
+  const [searchQuery, setSearchQuery] = useState<string>(() => searchParams?.get("q") ?? "");
   const [showBlogRequestModal, setShowBlogRequestModal] = useState(false);
-  const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
-  const [page, setPage] = useState(1);
+  const listTopRef = useRef<HTMLDivElement>(null);
   const perPage = 6;
+
+  // Writes query params with history.replaceState: Next keeps useSearchParams
+  // in sync, without re-rendering the page on the server.
+  function updateParams(changes: Record<string, string | null>) {
+    const params = new URLSearchParams(window.location.search);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === null || value === "") params.delete(key); else params.set(key, value);
+    }
+    const qs = params.toString();
+    window.history.replaceState(window.history.state, "", qs ? `${pathname}?${qs}` : pathname ?? "/blog");
+  }
+
+  // Search text reaches the URL after a short pause, not on every key.
+  useEffect(() => {
+    const current = new URLSearchParams(window.location.search).get("q") ?? "";
+    if (current === searchQuery.trim()) return;
+    const t = setTimeout(() => updateParams({ q: searchQuery.trim() || null, page: null }), 350);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery]);
 
   useEffect(() => {
     document.body.classList.add("on-fdp");
     return () => document.body.classList.remove("on-fdp");
   }, []);
-
-  useEffect(() => {
-    const supabase = createClient();
-    if (seriesSlug) {
-      supabase.from("blog_series").select("*").eq("slug", seriesSlug).eq("published", true).single()
-        .then(({ data, error }) => { if (!error && data) setCurrentSeries(data as BlogSeries); });
-    } else {
-      setCurrentSeries(null);
-    }
-    supabase.from("blog_posts")
-      .select("id,title,title_fr,slug,category,excerpt,excerpt_fr,read_time_minutes,featured_image_url,youtube_url,created_at,series_id,series_order")
-      .eq("published", true).order("created_at", { ascending: false })
-      .then(({ data }) => { if (data) { setPosts(data); setLoading(false); } });
-    supabase.from("blog_series")
-      .select("id,name_en,name_fr,slug,description_en,description_fr,image_url,show_dates,sort_order")
-      .eq("published", true).order("sort_order", { ascending: true })
-      .then(({ data }) => { if (data) { setSeriesList(data as BlogSeries[]); setSeriesLoading(false); } });
-  }, [seriesSlug]);
 
   const seriesMap = useMemo(() => {
     const map: Record<string, { name_en: string; name_fr: string }> = {};
@@ -78,33 +85,44 @@ function BlogContent({ initialPosts, initialSeriesList }: BlogContentProps) {
     return lang === "fr" ? s.name_fr : s.name_en;
   };
 
-  let baseFiltered = posts;
-  if (currentSeries) {
-    baseFiltered = posts.filter((p) => p.series_id === currentSeries.id);
-    baseFiltered.sort((a, b) => (a.series_order ?? 0) - (b.series_order ?? 0));
-  }
-  const filtered = activeCat === "all" ? baseFiltered : baseFiltered.filter((p) => p.category === activeCat);
   const getTitle = (post: DbPost) => lang === "fr" && post.title_fr ? post.title_fr : post.title;
   const getExcerpt = (post: DbPost) => lang === "fr" && post.excerpt_fr ? post.excerpt_fr : post.excerpt;
-  const searchFiltered = searchQuery.trim()
-    ? filtered.filter((p) => {
-        const q = searchQuery.toLowerCase();
-        return getTitle(p).toLowerCase().includes(q) || (getExcerpt(p)?.toLowerCase() ?? "").includes(q) || p.category.toLowerCase().includes(q);
-      })
-    : filtered;
 
-  const sorted = useMemo(() => {
-    const arr = [...searchFiltered];
-    if (sortOrder === "oldest") arr.reverse();
-    return arr;
+  const searchFiltered = useMemo(() => {
+    let list = posts;
+    if (currentSeries) {
+      list = list
+        .filter((p) => p.series_id === currentSeries.id)
+        .sort((a, b) => (a.series_order ?? 0) - (b.series_order ?? 0));
+    }
+    if (activeCat !== "all") list = list.filter((p) => p.category === activeCat);
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      list = list.filter((p) => {
+        const title = (lang === "fr" && p.title_fr ? p.title_fr : p.title).toLowerCase();
+        const excerpt = ((lang === "fr" && p.excerpt_fr ? p.excerpt_fr : p.excerpt) ?? "").toLowerCase();
+        return title.includes(q) || excerpt.includes(q) || p.category.toLowerCase().includes(q);
+      });
+    }
+    return list;
+  }, [posts, currentSeries, activeCat, searchQuery, lang]);
+
+  // The featured card is always the first post in the list's natural order
+  // (newest, or first in the series); the sort choice only reorders the rest.
+  const featured = searchFiltered[0];
+  const remaining = useMemo(() => {
+    const rest = searchFiltered.slice(1);
+    return sortOrder === "oldest" ? rest.reverse() : rest;
   }, [searchFiltered, sortOrder]);
-
-  const featured = sorted[0];
-  const remaining = sorted.slice(1);
   const totalPages = Math.max(1, Math.ceil(remaining.length / perPage));
   const currentPage = Math.min(page, totalPages);
   const rest = remaining.slice((currentPage - 1) * perPage, currentPage * perPage);
-  const resetPage = () => setPage(1);
+
+  function goToPage(n: number) {
+    updateParams({ page: n > 1 ? String(n) : null });
+    const el = listTopRef.current;
+    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 96, behavior: "smooth" });
+  }
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -128,11 +146,7 @@ function BlogContent({ initialPosts, initialSeriesList }: BlogContentProps) {
   const recentPosts = useMemo(() => posts.slice(0, 5), [posts]);
 
   function setCategory(cat: string) {
-    const params = new URLSearchParams(searchParams?.toString());
-    if (cat === "all") params.delete("category"); else params.set("category", cat);
-    const qs = params.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname ?? "/blog", { scroll: false });
-    resetPage();
+    updateParams({ category: cat === "all" ? null : cat, page: null });
   }
 
   const getSeriesName = () => lang === "fr" ? currentSeries?.name_fr : currentSeries?.name_en;
@@ -196,9 +210,10 @@ function BlogContent({ initialPosts, initialSeriesList }: BlogContentProps) {
           <input type="text" className="fb-search-input"
             placeholder={lang === "fr" ? "Rechercher des réflexions..." : "Search reflections..."}
             value={searchQuery}
-            onChange={(e) => { setSearchQuery(e.target.value); resetPage(); }}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label={lang === "fr" ? "Rechercher des réflexions" : "Search reflections"}
           />
-          {searchQuery && <button className="fb-search-clear" onClick={() => setSearchQuery("")} aria-label="Clear search"><X size={14} /></button>}
+          {searchQuery && <button className="fb-search-clear" onClick={() => setSearchQuery("")} aria-label={lang === "fr" ? "Effacer la recherche" : "Clear search"}><X size={14} /></button>}
         </div>
         {searchQuery && (
           <p className="fb-search-results">{searchFiltered.length} {lang === "fr" ? "résultat(s) trouvé(s)" : "result(s) found"}</p>
@@ -214,9 +229,7 @@ function BlogContent({ initialPosts, initialSeriesList }: BlogContentProps) {
           recentPosts={recentPosts}
         />
         <div className="fb-main-content">
-          {loading ? (
-            <p className="fb-empty">{lang === "fr" ? "Chargement des réflexions..." : "Loading reflections..."}</p>
-          ) : searchFiltered.length === 0 ? (
+          {searchFiltered.length === 0 ? (
             <p className="fb-empty">
               {searchQuery
                 ? (lang === "fr" ? "Aucun résultat pour votre recherche." : "No results found for your search.")
@@ -224,16 +237,16 @@ function BlogContent({ initialPosts, initialSeriesList }: BlogContentProps) {
             </p>
           ) : (
             <div className="fb-content">
-              {featured && <FeaturedPost post={featured} lang={lang} showDates={showDates} getTitle={getTitle} getExcerpt={getExcerpt} seriesName={currentSeries ? null : getSeriesBadge(featured)} />}
-              <div className="fb-toolbar">
+              {featured && currentPage === 1 && <FeaturedPost post={featured} lang={lang} showDates={showDates} getTitle={getTitle} getExcerpt={getExcerpt} seriesName={currentSeries ? null : getSeriesBadge(featured)} />}
+              <div className="fb-toolbar" ref={listTopRef}>
                 <span className="fb-toolbar-count">
-                  {lang === "fr" ? "Affichage de " : "Showing "}<strong>{sorted.length}</strong>{lang === "fr" ? " résultat(s)" : " result(s)"}
+                  {lang === "fr" ? "Affichage de " : "Showing "}<strong>{searchFiltered.length}</strong>{lang === "fr" ? " résultat(s)" : " result(s)"}
                 </span>
                 <label className="fb-toolbar-sort">
                   {lang === "fr" ? "Trier par" : "Sort by"}
                   <select
                     value={sortOrder}
-                    onChange={(e) => { setSortOrder(e.target.value as "newest" | "oldest"); resetPage(); }}
+                    onChange={(e) => updateParams({ sort: e.target.value === "oldest" ? "oldest" : null, page: null })}
                   >
                     <option value="newest">{lang === "fr" ? "Plus récent" : "Newest"}</option>
                     <option value="oldest">{lang === "fr" ? "Plus ancien" : "Oldest"}</option>
@@ -248,28 +261,30 @@ function BlogContent({ initialPosts, initialSeriesList }: BlogContentProps) {
                 </div>
               )}
               {totalPages > 1 && (
-                <div className="fb-pagination">
-                  <button className="fb-page-btn" disabled={currentPage === 1} onClick={() => setPage((p) => Math.max(1, p - 1))} aria-label="Previous page">
+                <nav className="fb-pagination" aria-label="Pagination">
+                  <button className="fb-page-btn" disabled={currentPage === 1} onClick={() => goToPage(currentPage - 1)} aria-label={lang === "fr" ? "Page précédente" : "Previous page"}>
                     ‹
                   </button>
                   {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
                     <button
                       key={n}
                       className={`fb-page-btn${n === currentPage ? " fb-page-btn--active" : ""}`}
-                      onClick={() => setPage(n)}
+                      onClick={() => goToPage(n)}
+                      aria-label={`Page ${n}`}
+                      aria-current={n === currentPage ? "page" : undefined}
                     >
                       {String(n).padStart(2, "0")}
                     </button>
                   ))}
-                  <button className="fb-page-btn" disabled={currentPage === totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} aria-label="Next page">
+                  <button className="fb-page-btn" disabled={currentPage === totalPages} onClick={() => goToPage(currentPage + 1)} aria-label={lang === "fr" ? "Page suivante" : "Next page"}>
                     ›
                   </button>
-                </div>
+                </nav>
               )}
             </div>
           )}
         </div>
-        <SeriesSidebar series={seriesList} posts={posts} loading={seriesLoading} />
+        <SeriesSidebar series={seriesList} posts={posts} loading={false} />
       </div>
       <Suspense fallback={null}><SiteFooter /></Suspense>
       {showBlogRequestModal && <BlogRequestModal onClose={() => setShowBlogRequestModal(false)} lang={lang} />}
@@ -279,11 +294,7 @@ function BlogContent({ initialPosts, initialSeriesList }: BlogContentProps) {
 
 export default function BlogListClient(props: BlogContentProps) {
   return (
-    <Suspense fallback={
-      <div className="fdp" style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <p style={{ color: "#f0ece4", fontFamily: "'Poppins', sans-serif" }}>Loading...</p>
-      </div>
-    }>
+    <Suspense fallback={<BlogListSkeleton />}>
       <BlogContent {...props} />
     </Suspense>
   );

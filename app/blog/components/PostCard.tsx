@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { BookOpen, Folder } from "lucide-react";
 import type { DbPost } from "../blogHelpers";
-import { getPostImage, getCategoryLabel } from "../blogHelpers";
+import { getPostImage, getCategoryLabel, isOptimizableImage } from "../blogHelpers";
 
 interface PostCardProps {
   post: DbPost;
@@ -16,7 +16,7 @@ interface PostCardProps {
 export default function PostCard({ post, lang, showDates, getTitle, getExcerpt, seriesName }: PostCardProps) {
   const img = getPostImage(post);
   return (
-    <Link key={post.slug} href={`/${lang}/blog/${post.slug}`} className="fb-card">
+    <Link href={`/${lang}/blog/${post.slug}`} className="fb-card">
       <div className="fb-card-cover">
         {img ? (
           <Image
@@ -25,6 +25,7 @@ export default function PostCard({ post, lang, showDates, getTitle, getExcerpt, 
             fill
             sizes="(max-width: 900px) 100vw, 33vw"
             className="fb-card-cover-img"
+            unoptimized={!isOptimizableImage(img.url)}
           />
         ) : (
           <div className="fb-cover-placeholder"><BookOpen size={32} /></div>

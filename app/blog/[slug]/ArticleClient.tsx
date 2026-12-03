@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/i18n/locale";
 import { createClient } from "@/lib/supabase/client";
@@ -11,8 +12,9 @@ import Breadcrumbs from "@/components/atoms/Breadcrumbs";
 import { BibleEnhancedContent } from "@/components/BibleEnhancedContent";
 import { HoneypotField } from "@/components/HoneypotField";
 import { useHoneypot } from "@/lib/useHoneypot";
-import { EvaluationModal } from "./EvaluationModal";
+import { EvaluationPanel } from "./EvaluationPanel";
 import { articleCss } from "../articleStyles";
+import { getCategoryLabel, getPostImage, isOptimizableImage } from "../blogHelpers";
 
 type AdjacentPost = { title: string; title_fr?: string | null; slug: string } | null;
 
@@ -28,6 +30,7 @@ type DbPost = {
   content_fr?: string | null;
   read_time_minutes: number;
   featured_image_url: string | null;
+  youtube_url?: string | null;
   infographie_url: string | null;
   created_at: string;
 };
@@ -35,6 +38,7 @@ type DbPost = {
 type RelatedPost = {
   id: string;
   title: string;
+  title_fr?: string | null;
   slug: string;
   category: string;
   read_time_minutes: number;
@@ -63,9 +67,9 @@ export function ArticleClient({
   const commentHoneypot = useHoneypot();
   const evalHoneypot = useHoneypot();
   const [userId, setUserId] = useState<string | null>(null);
-  const [showEvalModal, setShowEvalModal] = useState(false);
+  const [evalDone, setEvalDone] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
-  const [hasShownModal, setHasShownModal] = useState(false);
+  const markedRead = useRef(false);
   const [rating, setRating] = useState(0);
   const [pragmatic, setPragmatic] = useState(false);
   const [faithBuilding, setFaithBuilding] = useState(false);
@@ -87,7 +91,9 @@ export function ArticleClient({
 
   const translations = {
     minRead: lang === "fr" ? "min de lecture" : "min read",
-    moreInCategory: lang === "fr" ? "Plus dans cette catégorie" : "More in this Category",
+    moreInCategory: lang === "fr" ? "À lire aussi" : "You might also like",
+    infographicLabel: lang === "fr" ? "Infographie résumé" : "Summary infographic",
+    coverAlt: lang === "fr" ? "Image de couverture" : "Cover image",
     allReflections: lang === "fr" ? "Toutes les réflexions" : "All Reflections",
     shareLabel: lang === "fr" ? "Partager cette réflexion" : "Share this reflection",
     copyLink: lang === "fr" ? "Copier le lien" : "Copy link",
@@ -110,7 +116,6 @@ export function ArticleClient({
     relatedLabel: lang === "fr" ? "Pertinent" : "Related",
     commentLabel: lang === "fr" ? "Commentaires additionnels (optionnel)" : "Additional comments (optional)",
     submitBtn: lang === "fr" ? "Soumettre l'évaluation" : "Submit Evaluation",
-    skipBtn: lang === "fr" ? "Passer" : "Skip",
     thankYou: lang === "fr" ? "Merci pour votre feedback!" : "Thank you for your feedback!",
     errorMsg: lang === "fr" ? "Erreur lors de la soumission" : "Error submitting feedback",
     rateRequired: lang === "fr" ? "Veuillez sélectionner une note" : "Please select a rating",
@@ -184,30 +189,32 @@ export function ArticleClient({
     toast.success(translations.commentPending);
   }
 
-  // Scroll tracking to show modal when scrolled to 80% of blog
+  // Readers who already rated this post see the thank-you note, not the form.
   useEffect(() => {
-    const handleScroll = () => {
-      if (hasShownModal) return;
+    try {
+      if (localStorage.getItem(`blog-rated:${post.id}`)) setEvalDone(true);
+    } catch {}
+  }, [post.id]);
 
+  // Count the post as read once a signed-in reader reaches 80% of the article.
+  useEffect(() => {
+    if (!userId) return;
+    const handleScroll = () => {
+      if (markedRead.current) return;
       const article = document.querySelector(".fa-body");
       if (!article) return;
-
-      const articleRect = article.getBoundingClientRect();
-      const articleTop = articleRect.top + window.scrollY;
-      const articleHeight = articleRect.height;
-      const scrollPosition = window.scrollY + window.innerHeight;
-      const eightyPercentOfArticle = articleTop + (articleHeight * 0.8);
-
-      if (scrollPosition >= eightyPercentOfArticle) {
-        setShowEvalModal(true);
-        setHasShownModal(true);
+      const rect = article.getBoundingClientRect();
+      if (window.innerHeight >= rect.top + rect.height * 0.8) {
+        markedRead.current = true;
         markAsRead();
+        window.removeEventListener("scroll", handleScroll);
       }
     };
-
-    window.addEventListener("scroll", handleScroll);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [hasShownModal, userId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
 
   const handleSubmitEvaluation = async () => {
     if (rating === 0) {
@@ -217,8 +224,7 @@ export function ArticleClient({
 
     if (evalHoneypot.isBot()) {
       // Pretend success so the bot doesn't learn it was caught.
-      toast.success(translations.thankYou);
-      setShowEvalModal(false);
+      setEvalDone(true);
       return;
     }
 
@@ -244,7 +250,10 @@ export function ArticleClient({
     }
 
     toast.success(translations.thankYou);
-    setShowEvalModal(false);
+    setEvalDone(true);
+    try {
+      localStorage.setItem(`blog-rated:${post.id}`, "1");
+    } catch {}
   };
 
   useEffect(() => {
@@ -270,6 +279,7 @@ export function ArticleClient({
     window.open(shareUrls[target], "_blank", "noopener,noreferrer,width=600,height=500");
   }
 
+  const cover = getPostImage(post);
   const olderTitle = olderPost ? (lang === "fr" && olderPost.title_fr ? olderPost.title_fr : olderPost.title) : null;
   const newerTitle = newerPost ? (lang === "fr" && newerPost.title_fr ? newerPost.title_fr : newerPost.title) : null;
 
@@ -296,7 +306,7 @@ export function ArticleClient({
         />
 
         <header className="fa-header">
-          <div className="fa-tag">{post.category}</div>
+          <div className="fa-tag">{getCategoryLabel(post.category, lang)}</div>
           <h1 className="fa-title">{title}</h1>
           <div className="fa-meta">
             <span>
@@ -312,9 +322,18 @@ export function ArticleClient({
             <span>Samuel Kobina Gyasi</span>
           </div>
           {excerpt && <p className="fa-lead">{excerpt}</p>}
-          {post.featured_image_url && (
+          {cover && (
             <div className="fa-cover">
-              <img src={post.featured_image_url} alt={title} className="fa-cover-img" />
+              <Image
+                src={cover.url}
+                alt={title || translations.coverAlt}
+                width={1520}
+                height={855}
+                sizes="(max-width: 840px) 100vw, 760px"
+                priority
+                unoptimized={!isOptimizableImage(cover.url)}
+                className="fa-cover-img"
+              />
             </div>
           )}
           <div className="fa-share">
@@ -350,13 +369,35 @@ export function ArticleClient({
 
         {post.infographie_url && (
           <div className="fa-infographie">
-            <div className="fa-infographie-label">Summary Infographie</div>
-            <img src={post.infographie_url} alt="Summary infographie" className="fa-infographie-img" />
+            <div className="fa-infographie-label">{translations.infographicLabel}</div>
+            <img src={post.infographie_url} alt={`${translations.infographicLabel}: ${title}`} className="fa-infographie-img" loading="lazy" decoding="async" />
           </div>
         )}
 
-        {related.length > 0 && (
+        <EvaluationPanel
+          lang={lang}
+          honeypotRef={evalHoneypot.inputRef}
+          rating={rating}
+          setRating={setRating}
+          pragmatic={pragmatic}
+          setPragmatic={setPragmatic}
+          faithBuilding={faithBuilding}
+          setFaithBuilding={setFaithBuilding}
+          clear={clear}
+          setClear={setClear}
+          confusing={confusing}
+          setConfusing={setConfusing}
+          relatedToMe={relatedToMe}
+          setRelatedToMe={setRelatedToMe}
+          feedbackText={feedbackText}
+          setFeedbackText={setFeedbackText}
+          submitting={submitting}
+          done={evalDone}
+          onSubmit={handleSubmitEvaluation}
+          translations={translations}
+        />
 
+        {related.length > 0 && (
           <aside className="fa-related">
             <div className="fa-related-label">{translations.moreInCategory}</div>
             <div className="fa-related-grid">
@@ -366,8 +407,8 @@ export function ArticleClient({
                   href={localizedHref(lang, `/blog/${p.slug}`)}
                   className="fa-related-card"
                 >
-                  <div className="fa-rc-tag">{p.category}</div>
-                  <div className="fa-rc-title">{p.title}</div>
+                  <div className="fa-rc-tag">{getCategoryLabel(p.category, lang)}</div>
+                  <div className="fa-rc-title">{lang === "fr" && p.title_fr ? p.title_fr : p.title}</div>
                   <div className="fa-rc-meta">{p.read_time_minutes} {translations.minRead}</div>
                 </Link>
               ))}
@@ -397,14 +438,20 @@ export function ArticleClient({
           <form className="fa-comment-form" onSubmit={submitComment}>
             <HoneypotField inputRef={commentHoneypot.inputRef} />
             <div className="fa-comment-row">
+              <label className="sr-only" htmlFor="comment-name">{translations.nameLabel}</label>
               <input
+                id="comment-name"
+                autoComplete="name"
                 className="fa-comment-input"
                 value={commentName}
                 onChange={(e) => setCommentName(e.target.value)}
                 placeholder={translations.nameLabel}
                 required
               />
+              <label className="sr-only" htmlFor="comment-email">{translations.emailLabel}</label>
               <input
+                id="comment-email"
+                autoComplete="email"
                 className="fa-comment-input"
                 value={commentEmail}
                 onChange={(e) => setCommentEmail(e.target.value)}
@@ -412,7 +459,9 @@ export function ArticleClient({
                 type="email"
               />
             </div>
+            <label className="sr-only" htmlFor="comment-text">{translations.commentLabel2}</label>
             <textarea
+              id="comment-text"
               className="fa-comment-textarea"
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
@@ -445,30 +494,6 @@ export function ArticleClient({
         </footer>
       </article>
 
-      {showEvalModal && (
-        <EvaluationModal
-          lang={lang}
-          honeypotRef={evalHoneypot.inputRef}
-          rating={rating}
-          setRating={setRating}
-          pragmatic={pragmatic}
-          setPragmatic={setPragmatic}
-          faithBuilding={faithBuilding}
-          setFaithBuilding={setFaithBuilding}
-          clear={clear}
-          setClear={setClear}
-          confusing={confusing}
-          setConfusing={setConfusing}
-          relatedToMe={relatedToMe}
-          setRelatedToMe={setRelatedToMe}
-          feedbackText={feedbackText}
-          setFeedbackText={setFeedbackText}
-          submitting={submitting}
-          onClose={() => setShowEvalModal(false)}
-          onSubmit={handleSubmitEvaluation}
-          translations={translations}
-        />
-      )}
     </div>
   );
 }
