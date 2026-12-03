@@ -1,4 +1,6 @@
+import { headers } from "next/headers";
 import { createAnonClient } from "@/lib/supabase/anon";
+import { resolveLocale } from "@/lib/seo";
 import { TestimonialSubmitForm } from "./TestimonialSubmitForm";
 import { StarRating } from "@/components/atoms/StarRating";
 
@@ -28,8 +30,26 @@ async function getTestimonials(): Promise<Testimonial[]> {
   }
 }
 
+const copy = {
+  en: {
+    label: "Testimonials",
+    headline: <>Words from <em>Those Who Know</em></>,
+    sub: "Voices of those who have walked alongside, been mentored by, or collaborated with Samuel.",
+  },
+  fr: {
+    label: "Témoignages",
+    headline: <>La parole de <em>ceux qui le connaissent</em></>,
+    sub: "Les voix de celles et ceux qui ont marché aux côtés de Samuel, ont été accompagnés par lui ou ont travaillé avec lui.",
+  },
+};
+
 export async function TestimonialsSection() {
   const testimonials = await getTestimonials();
+  // Nothing to show yet: leave the section out rather than show an empty
+  // heading. The Testimonials page still invites people to share one.
+  if (testimonials.length === 0) return null;
+
+  const t = copy[resolveLocale((await headers()).get("x-locale"))];
 
   return (
     <section id="testimonials" className="ts-section">
@@ -37,17 +57,16 @@ export async function TestimonialsSection() {
         <div className="ts-header">
           <div className="ts-label">
             <span className="ts-label-line" />
-            Testimonials
+            {t.label}
           </div>
           <h2 className="ts-headline">
-            Words from <em>Those Who Know</em>
+            {t.headline}
           </h2>
           <p className="ts-sub">
-            Voices of those who have walked alongside, been mentored by, or collaborated with Samuel.
+            {t.sub}
           </p>
         </div>
 
-        {testimonials.length > 0 && (
         <div className="ts-grid">
           {testimonials.map((t, idx) => (
             <div
@@ -83,7 +102,6 @@ export async function TestimonialsSection() {
             </div>
           ))}
         </div>
-        )}
 
         <TestimonialSubmitForm />
       </div>

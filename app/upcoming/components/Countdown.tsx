@@ -16,10 +16,8 @@ interface TimeRemaining {
   isExpired: boolean;
 }
 
-function calculateTimeRemaining(targetDate: string): TimeRemaining {
-  const now = new Date().getTime();
-  const target = new Date(targetDate).getTime();
-  const difference = target - now;
+function calculateTimeRemaining(targetDate: string, now: number): TimeRemaining {
+  const difference = new Date(targetDate).getTime() - now;
 
   if (difference <= 0) {
     return { days: 0, hours: 0, minutes: 0, seconds: 0, isExpired: true };
@@ -35,24 +33,24 @@ function calculateTimeRemaining(targetDate: string): TimeRemaining {
 
 export function Countdown({ eventDate }: CountdownProps) {
   const { lang } = useLang();
-  const [timeRemaining, setTimeRemaining] = useState<TimeRemaining>(
-    calculateTimeRemaining(eventDate)
-  );
+  // The current time is only read in the browser. Reading it while the page
+  // is rendered on the server gave a different number from the browser's
+  // first render a moment later, which React reports as a hydration error.
+  // Until then the boxes show "--".
+  const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
-    // Initial calculation
-    setTimeRemaining(calculateTimeRemaining(eventDate));
-
-    // Update every second
-    const interval = setInterval(() => {
-      setTimeRemaining(calculateTimeRemaining(eventDate));
-    }, 1000);
-
+    const tick = () => setNow(Date.now());
+    tick();
+    const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
-  }, [eventDate]);
+  }, []);
+
+  const timeRemaining = now === null ? null : calculateTimeRemaining(eventDate, now);
+  const show = (n: number | undefined) => (n === undefined ? "--" : String(n).padStart(2, "0"));
 
   // Don't show countdown if event has passed
-  if (timeRemaining.isExpired) {
+  if (timeRemaining?.isExpired) {
     return null;
   }
 
@@ -61,19 +59,19 @@ export function Countdown({ eventDate }: CountdownProps) {
       <div className="up-countdown-label">{t.countdown.soonLabel[lang]}</div>
       <div className="up-countdown-grid">
         <div className="up-countdown-unit">
-          <div className="up-countdown-value">{String(timeRemaining.days).padStart(2, "0")}</div>
+          <div className="up-countdown-value">{show(timeRemaining?.days)}</div>
           <div className="up-countdown-name">{t.countdown.days[lang]}</div>
         </div>
         <div className="up-countdown-unit">
-          <div className="up-countdown-value">{String(timeRemaining.hours).padStart(2, "0")}</div>
+          <div className="up-countdown-value">{show(timeRemaining?.hours)}</div>
           <div className="up-countdown-name">{t.countdown.hours[lang]}</div>
         </div>
         <div className="up-countdown-unit">
-          <div className="up-countdown-value">{String(timeRemaining.minutes).padStart(2, "0")}</div>
+          <div className="up-countdown-value">{show(timeRemaining?.minutes)}</div>
           <div className="up-countdown-name">{t.countdown.mins[lang]}</div>
         </div>
         <div className="up-countdown-unit">
-          <div className="up-countdown-value">{String(timeRemaining.seconds).padStart(2, "0")}</div>
+          <div className="up-countdown-value">{show(timeRemaining?.seconds)}</div>
           <div className="up-countdown-name">{t.countdown.secs[lang]}</div>
         </div>
       </div>
