@@ -90,7 +90,7 @@ const socialLinks = [
   },
 ];
 
-export function SiteFooter() {
+export function SiteFooter({ showNewsletter = true }: { showNewsletter?: boolean } = {}) {
   const { lang } = useLang();
   const [name, setName]           = useState("");
   const [email, setEmail]         = useState("");
@@ -148,74 +148,76 @@ export function SiteFooter() {
 
   return (
     <>
-      {/* ── NEWSLETTER (above footer) ── */}
-      <div className="sf-newsletter">
-        <div className="sf-nl-card">
-          {/* Decorative glow */}
-          <div className="sf-nl-glow" aria-hidden="true" />
+      {/* ── NEWSLETTER (above footer; hidden on sign-in and account pages) ── */}
+      {showNewsletter && (
+        <div className="sf-newsletter">
+          <div className="sf-nl-card">
+            {/* Decorative glow */}
+            <div className="sf-nl-glow" aria-hidden="true" />
 
-          <p className="sf-nl-heading">{ft.nlHeading[lang]}</p>
-          <p className="sf-nl-sub">{ft.nlSub[lang]}</p>
+            <p className="sf-nl-heading">{ft.nlHeading[lang]}</p>
+            <p className="sf-nl-sub">{ft.nlSub[lang]}</p>
 
-          <form className="sf-nl-form" onSubmit={handleSubscribe} noValidate>
-            <HoneypotField inputRef={honeypot.inputRef} />
-            {/* Interest pills */}
-            <div className="sf-nl-interests">
-              <p className="sf-nl-interests-label">{ft.interestedIn[lang]}</p>
-              <div className="sf-nl-pills">
-                {INTERESTS.map((item) => (
-                  <button
-                    key={item.value}
-                    type="button"
-                    className={`sf-nl-pill${interests.includes(item.value) ? " sf-nl-pill--active" : ""}`}
-                    onClick={() => toggleInterest(item.value)}
-                    disabled={status === "loading" || status === "success"}
-                  >
-                    {item[lang]}
-                  </button>
-                ))}
+            <form className="sf-nl-form" onSubmit={handleSubscribe} noValidate>
+              <HoneypotField inputRef={honeypot.inputRef} />
+              {/* Interest pills */}
+              <div className="sf-nl-interests">
+                <p className="sf-nl-interests-label">{ft.interestedIn[lang]}</p>
+                <div className="sf-nl-pills">
+                  {INTERESTS.map((item) => (
+                    <button
+                      key={item.value}
+                      type="button"
+                      className={`sf-nl-pill${interests.includes(item.value) ? " sf-nl-pill--active" : ""}`}
+                      onClick={() => toggleInterest(item.value)}
+                      disabled={status === "loading" || status === "success"}
+                    >
+                      {item[lang]}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
 
-            {/* Name + email row */}
-            <div className="sf-nl-input-row">
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={ft.namePh[lang]}
-                className="sf-nl-input"
-                disabled={status === "loading" || status === "success"}
-                aria-label={ft.nameLabel[lang]}
-                autoComplete="name"
-              />
-              <input
-                ref={inputRef}
-                type="email"
-                value={email}
-                onChange={(e) => { setEmail(e.target.value); setStatus("idle"); }}
-                placeholder={ft.emailPh[lang]}
-                className="sf-nl-input"
-                disabled={status === "loading" || status === "success"}
-                aria-label={ft.emailLabel[lang]}
-              />
-              <button
-                type="submit"
-                className="sf-nl-btn"
-                disabled={status === "loading" || status === "success"}
-              >
-                {status === "loading" ? ft.btnLoading[lang] : status === "success" ? ft.btnSuccess[lang] : ft.btnIdle[lang]}
-              </button>
-            </div>
+              {/* Name + email row */}
+              <div className="sf-nl-input-row">
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder={ft.namePh[lang]}
+                  className="sf-nl-input"
+                  disabled={status === "loading" || status === "success"}
+                  aria-label={ft.nameLabel[lang]}
+                  autoComplete="name"
+                />
+                <input
+                  ref={inputRef}
+                  type="email"
+                  value={email}
+                  onChange={(e) => { setEmail(e.target.value); setStatus("idle"); }}
+                  placeholder={ft.emailPh[lang]}
+                  className="sf-nl-input"
+                  disabled={status === "loading" || status === "success"}
+                  aria-label={ft.emailLabel[lang]}
+                />
+                <button
+                  type="submit"
+                  className="sf-nl-btn"
+                  disabled={status === "loading" || status === "success"}
+                >
+                  {status === "loading" ? ft.btnLoading[lang] : status === "success" ? ft.btnSuccess[lang] : ft.btnIdle[lang]}
+                </button>
+              </div>
 
-            {message && (
-              <p className={`sf-nl-msg ${status === "error" ? "sf-nl-msg--error" : ""}`}>
-                {message}
-              </p>
-            )}
-          </form>
+              {message && (
+                <p className={`sf-nl-msg ${status === "error" ? "sf-nl-msg--error" : ""}`}>
+                  {message}
+                </p>
+              )}
+            </form>
+          </div>
         </div>
-      </div>
+      )}
 
       <footer className="sf-footer">
       <div className="sf-top">

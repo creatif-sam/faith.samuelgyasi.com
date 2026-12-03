@@ -10,7 +10,7 @@ export default function AuthLayout({
         {children}
       </div>
       <Suspense fallback={null}>
-        <SiteFooter />
+        <SiteFooter showNewsletter={false} />
       </Suspense>
     </div>
   );
