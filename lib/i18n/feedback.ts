@@ -1,10 +1,9 @@
 // lib/i18n/feedback.ts — Feedback widget bilingual content
-import type { Lang } from "./types";
 
 export const feedbackTranslations = {
   title: {
-    en: "Share Feedback",
-    fr: "Partagez vos Commentaires",
+    en: "Share feedback",
+    fr: "Donnez votre avis",
   },
   subtitle: {
     en: "Bugs, ideas, anything — I'm listening.",
@@ -20,36 +19,36 @@ export const feedbackTranslations = {
   },
   types: {
     bug: {
-      en: "Bug Report",
-      fr: "Signaler un Bug",
+      en: "Report a problem",
+      fr: "Un problème",
     },
     idea: {
-      en: "Idea / Improvement",
-      fr: "Idée / Amélioration",
+      en: "Suggest an idea",
+      fr: "Une idée",
     },
   },
   labels: {
     bugDescription: {
-      en: "Describe the bug",
-      fr: "Décrivez le bug",
+      en: "What went wrong?",
+      fr: "Qu'est-ce qui ne va pas ?",
     },
     ideaDescription: {
       en: "Describe your idea",
       fr: "Décrivez votre idée",
     },
     email: {
-      en: "Email",
-      fr: "Email",
+      en: "Your email",
+      fr: "Votre e-mail",
     },
     optional: {
-      en: "(optional)",
-      fr: "(optionnel)",
+      en: "optional, if you'd like a reply",
+      fr: "facultatif, si vous souhaitez une réponse",
     },
   },
   placeholders: {
     bugMessage: {
-      en: "What happened? What did you expect?",
-      fr: "Que s'est-il passé ? Qu'attendiez-vous ?",
+      en: "What happened, and what did you expect instead?",
+      fr: "Que s'est-il passé, et qu'attendiez-vous ?",
     },
     ideaMessage: {
       en: "What would make this better?",
@@ -62,7 +61,7 @@ export const feedbackTranslations = {
   },
   buttons: {
     send: {
-      en: "Send Feedback",
+      en: "Send",
       fr: "Envoyer",
     },
     sending: {
@@ -76,8 +75,34 @@ export const feedbackTranslations = {
       fr: "Merci !",
     },
     message: {
-      en: "Your feedback was received",
-      fr: "Vos commentaires ont été reçus",
+      en: "Your feedback was received. I read every message.",
+      fr: "Votre message a bien été reçu. Je lis chaque message.",
+    },
+  },
+  a11y: {
+    open: {
+      en: "Send feedback or report a problem",
+      fr: "Envoyer un avis ou signaler un problème",
+    },
+    close: {
+      en: "Close",
+      fr: "Fermer",
+    },
+    type: {
+      en: "Type of feedback",
+      fr: "Type de message",
+    },
+  },
+  errors: {
+    email: {
+      en: "That email doesn't look right. Check it, or leave it empty.",
+      fr: "Cet e-mail semble incorrect. Vérifiez-le, ou laissez le champ vide.",
+    },
+  },
+  hints: {
+    page: {
+      en: "The page you're on is included automatically.",
+      fr: "La page sur laquelle vous êtes est jointe automatiquement.",
     },
   },
   toasts: {
@@ -94,4 +119,4 @@ export const feedbackTranslations = {
       fr: "Échec de l'envoi. Veuillez réessayer.",
     },
   },
-} satisfies Record<string, any>;
+};
