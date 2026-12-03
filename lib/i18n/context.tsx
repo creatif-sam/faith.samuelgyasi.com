@@ -3,18 +3,21 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { Lang } from "./types";
-import { LOCALE_COOKIE, stripLocalePrefix } from "./locale";
+import { LOCALE_COOKIE, localePath, stripLocalePrefix } from "./locale";
 
 const STORAGE_KEY = "fdp-lang";
 
 interface LangContextValue {
   lang: Lang;
   toggleLang: () => void;
+  /** Switches to the given language; does nothing if it's already active. */
+  switchLang: (next: Lang) => void;
 }
 
 const LangContext = createContext<LangContextValue>({
   lang: "en",
   toggleLang: () => {},
+  switchLang: () => {},
 });
 
 interface LangProviderProps {
@@ -47,26 +50,38 @@ export function LangProvider({ children, initialLang }: LangProviderProps) {
     } catch {}
   }, [urlLocale]);
 
-  const toggleLang = useCallback(() => {
-    if (urlLocale) {
-      const next: Lang = urlLocale === "en" ? "fr" : "en";
-      const newPath = `/${next}${rest === "/" ? "" : rest}`;
-      document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
-      router.push(`${newPath}${window.location.search}`);
-      return;
-    }
+  // The root layout sets <html lang> on the first request only; it isn't
+  // re-rendered on client-side navigation, so keep it in step here. Screen
+  // readers use it to pick the right voice.
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
-    setLang((current) => {
-      const next: Lang = current === "en" ? "fr" : "en";
+  const switchLang = useCallback(
+    (next: Lang) => {
+      if (urlLocale) {
+        if (next === urlLocale) return;
+        document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
+        const { search, hash } = window.location;
+        // Same page in the other language: stay where the reader is.
+        router.push(`${localePath(next, rest)}${search}${hash}`, { scroll: false });
+        return;
+      }
+
       try {
         localStorage.setItem(STORAGE_KEY, next);
       } catch {}
-      return next;
-    });
-  }, [urlLocale, rest, router]);
+      setLang(next);
+    },
+    [urlLocale, rest, router]
+  );
+
+  const toggleLang = useCallback(() => {
+    switchLang(lang === "en" ? "fr" : "en");
+  }, [lang, switchLang]);
 
   return (
-    <LangContext.Provider value={{ lang, toggleLang }}>
+    <LangContext.Provider value={{ lang, toggleLang, switchLang }}>
       {children}
     </LangContext.Provider>
   );

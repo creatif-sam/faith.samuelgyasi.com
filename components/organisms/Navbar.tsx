@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { User } from "lucide-react";
 import { ThemeMenu } from "@/components/theme-switcher";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { useLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/i18n/locale";
 import { navTranslations as t } from "@/lib/i18n/nav";
@@ -14,7 +15,7 @@ export function Navbar() {
   const [open, setOpen]         = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pathname                = usePathname();
-  const { lang, toggleLang }    = useLang();
+  const { lang }                = useLang();
 
   const navLinks = [
     { path: "/faith-analyzer", label: t.analyzer[lang]  },
@@ -66,18 +67,8 @@ export function Navbar() {
           ))}
         </ul>
 
-        {/* Language toggle — desktop */}
         <div className="nav-controls">
-          <button
-            className="nav-lang-btn nav-lang-modern"
-            onClick={toggleLang}
-            aria-label={lang === "en" ? t.langLabel.en : t.langLabel.fr}
-            title={lang === "en" ? t.langLabel.en : t.langLabel.fr}
-          >
-            <span className={lang === "en" ? "nlb-active" : ""}>EN</span>
-            <span className="nlb-sep">|</span>
-            <span className={lang === "fr" ? "nlb-active" : ""}>FR</span>
-          </button>
+          <LanguageSwitcher />
 
           <ThemeMenu />
 
@@ -104,7 +95,7 @@ export function Navbar() {
       </nav>
 
       {/* ── MOBILE DRAWER ── */}
-      <div className={`nav-drawer ${open ? "nav-drawer--open" : ""}`} aria-hidden={!open}>
+      <div className={`nav-drawer ${open ? "nav-drawer--open" : ""}`} aria-hidden={!open} inert={!open}>
         <button className="nav-drawer-close" aria-label="Close menu" onClick={close}>
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
             <line x1="2" y1="2" x2="18" y2="18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -123,15 +114,7 @@ export function Navbar() {
 
           <div className="nd-bottom">
             <div className="nd-controls">
-              <button
-                className="nd-lang-btn"
-                onClick={toggleLang}
-                aria-label={lang === "en" ? t.langLabel.en : t.langLabel.fr}
-              >
-                <span className={lang === "en" ? "nlb-active" : ""}>EN</span>
-                <span className="nlb-sep">|</span>
-                <span className={lang === "fr" ? "nlb-active" : ""}>FR</span>
-              </button>
+              <LanguageSwitcher variant="full" onSwitch={close} />
             </div>
             <a href="mailto:impact@samuelgyasi.com" className="nd-email">impact@samuelgyasi.com</a>
           </div>

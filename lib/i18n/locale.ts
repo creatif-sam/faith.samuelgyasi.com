@@ -58,6 +58,11 @@ export function detectLocaleFromAcceptLanguage(header: string | null): Lang {
   return DEFAULT_LOCALE;
 }
 
+/** The same page in another language: localePath("fr", "/blog/foo") -> "/fr/blog/foo", localePath("fr", "/") -> "/fr". */
+export function localePath(lang: Lang, rest: string): string {
+  return `/${lang}${rest === "/" ? "" : rest}`;
+}
+
 /** Prefixes a root-relative path with the given locale, e.g. localizedHref("fr", "/blog") -> "/fr/blog". */
 export function localizedHref(lang: Lang, path: string): string {
   if (path === "/") return `/${lang}`;

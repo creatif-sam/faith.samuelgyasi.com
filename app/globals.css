@@ -143,12 +143,6 @@
 .light .nd-links a:hover { color: var(--gold); }
 .light .nd-name { color: rgba(10,10,10,0.4); }
 .light .nd-email { color: var(--brand-gold); }
-.light .nd-lang-btn {
-  background: #f5f5f5;
-  border-color: rgba(0,0,0,0.08);
-  color: #1a1a1a;
-}
-.light .nd-lang-btn:hover { border-color: var(--brand-gold); }
 .light .nav-drawer-close {
   border-color: rgba(0,0,0,0.12);
   color: #1a1a1a;
@@ -663,62 +657,6 @@ body {
   backdrop-filter: blur(4px);
   z-index: 540;
 }
-
-/* â”€â”€ NAV LANGUAGE TOGGLE â”€â”€ */
-.nav-lang-btn {
-  background: transparent;
-  border: 1px solid rgba(255,222,89,0.28);
-  border-radius: 4px;
-  padding: 5px 11px;
-  font-family: var(--font-poppins), 'Ubuntu', sans-serif;
-  font-size: 9px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: rgba(245,243,239,0.65);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  transition: border-color 0.25s, color 0.25s;
-  flex-shrink: 0;
-}
-.nav-lang-btn:hover { border-color: #546cfa; color: #546cfa; }
-.nav-lang-btn .nlb-active {
-  background: linear-gradient(90deg, #546cfa, #546cfa);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  font-weight: 700;
-}
-.nav-lang-btn .nlb-sep { opacity: 0.35; }
-
-/* Mobile drawer lang button */
-.nd-lang-btn {
-  background: transparent;
-  border: 1px solid rgba(255,222,89,0.25);
-  border-radius: 4px;
-  padding: 8px 16px;
-  font-family: var(--font-poppins), 'Ubuntu', sans-serif;
-  font-size: 10px;
-  letter-spacing: 0.18em;
-  color: rgba(245,243,239,0.65);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  transition: border-color 0.25s;
-  align-self: flex-start;
-  margin-bottom: 12px;
-}
-.nd-lang-btn:hover { border-color: #546cfa; }
-.nd-lang-btn .nlb-active {
-  background: linear-gradient(90deg, #546cfa, #546cfa);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  font-weight: 700;
-}
-.nd-lang-btn .nlb-sep { opacity: 0.35; }
 
 /* â”€â”€ RESPONSIVE NAV â”€â”€ */
 @media (max-width: 768px) {
@@ -3146,40 +3084,65 @@ body {
   font-weight: 600;
 }
 
-.nav-lang-modern {
-  background: #f5f5f5;
-  padding: 8px 16px;
+/* Language switcher (components/language-switcher.tsx) */
+.lang-switch {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: stretch;
+  padding: 3px;
   border-radius: calc(var(--radius) - 2px);
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  transition: all 0.2s;
+  background: #f5f5f5;
+  border: 1px solid rgba(0,0,0,.06);
+  flex-shrink: 0;
 }
-
-.dark .nav-lang-modern {
-  background: #1a1a1a;
-  border-color: rgba(255, 255, 255, 0.1);
+.dark .lang-switch { background: #1a1a1a; border-color: rgba(255,255,255,.1); }
+.lang-switch--compact { height: 36px; }
+.lang-switch--full { height: 46px; width: 100%; max-width: 280px; }
+.lang-switch-thumb {
+  position: absolute;
+  top: 3px; bottom: 3px; left: 3px;
+  width: calc(50% - 3px);
+  border-radius: calc(var(--radius) - 4px);
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.04);
+  transition: transform .25s cubic-bezier(.3,.7,.4,1);
 }
-
-.nav-lang-modern:hover {
-  background: #efefef;
-}
-
-.dark .nav-lang-modern:hover {
-  background: #252525;
-}
-
-.nav-lang-modern span {
-  color: #666;
+.dark .lang-switch-thumb { background: #2c2c2c; box-shadow: 0 1px 3px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06); }
+.lang-switch[data-active="fr"] .lang-switch-thumb { transform: translateX(100%); }
+.lang-switch-opt {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: calc(var(--radius) - 4px);
+  background: none;
+  font-family: var(--font-poppins), system-ui, sans-serif;
   font-size: 12px;
   font-weight: 600;
+  letter-spacing: .06em;
+  line-height: 1;
+  color: #6b6b6b;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color .2s;
 }
-
-.nav-lang-modern .nlb-active {
-  color: var(--brand-gold);
-}
-
-.nav-lang-modern .nlb-sep {
-  margin: 0 6px;
-  color: #ddd;
+.dark .lang-switch-opt { color: rgba(255,255,255,.55); }
+.lang-switch-opt:hover { color: #1a1a1a; }
+.dark .lang-switch-opt:hover { color: #fff; }
+.lang-switch-opt.is-active,
+.lang-switch-opt.is-active:hover { color: #3d54e0; cursor: default; }
+.dark .lang-switch-opt.is-active,
+.dark .lang-switch-opt.is-active:hover { color: #8c9cff; }
+.lang-switch-opt:focus-visible { outline: 2px solid #546cfa; outline-offset: 2px; }
+.lang-switch--full .lang-switch-opt { font-size: 15px; font-weight: 500; letter-spacing: 0; }
+.lang-switch--full .lang-switch-opt.is-active { font-weight: 600; }
+@media (prefers-reduced-motion: reduce) {
+  .lang-switch-thumb, .lang-switch-opt { transition: none; }
 }
 
 /* Login icon button — desktop nav */
