@@ -7,11 +7,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "My Story",
     description:
-      "The story of Samuel Kobina Gyasi — a journey of faith, conviction, and purpose rooted in the Word of God.",
+      "From Mpohor, Ghana to Rabat, Morocco: the story of Samuel Kobina Gyasi, chapter by chapter, and what he does today as a program officer, elder and mentor.",
     openGraph: {
       title: "My Story — Samuel Kobina Gyasi",
       description:
-        "A journey of faith, conviction, and purpose rooted in the Word of God.",
+        "From Mpohor, Ghana to Rabat, Morocco: a story of faith, learning and service, told chapter by chapter.",
+      images: ["/my-story/my-story2.jpg"],
     },
     alternates: pageAlternates(lang, "/my-story"),
   };
