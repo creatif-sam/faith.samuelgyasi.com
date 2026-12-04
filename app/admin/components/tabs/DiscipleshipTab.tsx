@@ -106,7 +106,7 @@ export default function DiscipleshipTab({
           className={cn(
             "px-4 py-2 rounded-lg text-sm transition-all",
             statusFilter === 'all' 
-              ? "bg-[#546cfa] text-[#09090d] font-medium" 
+              ? "bg-[#546cfa] text-[#fff] font-medium" 
               : "bg-white/5 text-white/50 hover:bg-white/10"
           )}
           onClick={() => setStatusFilter('all')}

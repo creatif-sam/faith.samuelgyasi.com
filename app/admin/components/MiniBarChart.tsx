@@ -1,18 +1,27 @@
 ﻿export default function MiniBarChart({ data }: { data: { date: string; count: number }[] }) {
   const max = Math.max(...data.map((d) => d.count), 1);
+  const today = new Date().toISOString().slice(0, 10);
   return (
-    <div className="flex items-end gap-1 h-[140px] bg-[#0d0e15] border border-white/[.06] rounded-lg px-4 pt-4 pb-8 overflow-x-auto mb-2">
-      {data.map((d) => (
-        <div key={d.date} className="flex-1 min-w-[20px] flex flex-col items-center justify-end h-full relative" title={`${d.date}: ${d.count}`}>
-          <div
-            className="w-full max-w-[28px] bg-gradient-to-t from-[#546cfa] to-[rgba(84,108,250,.25)] rounded-t-sm min-h-[3px] transition-all duration-[450ms]"
-            style={{ height: `${Math.max((d.count / max) * 100, 2)}%` }}
-          />
-          <div className="absolute bottom-[-26px] font-poppins text-[7px] text-white/20 whitespace-nowrap tracking-[.03em] text-center">
-            {new Date(d.date + "T12:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}
+    <div className="adm-chart" role="img"
+      aria-label={`Daily page views: ${data.map((d) => `${d.date} ${d.count}`).join(", ")}`}>
+      <div className="adm-chart-grid" aria-hidden>
+        <span>{max}</span>
+        <span>{Math.round(max / 2)}</span>
+        <span>0</span>
+      </div>
+      <div className="adm-chart-bars">
+        {data.map((d, i) => (
+          <div key={d.date} className={`adm-chart-col${d.date === today ? " is-today" : ""}${i % 2 ? " is-odd" : ""}`}>
+            <div className="adm-chart-track">
+              <span className="adm-chart-val">{d.count}</span>
+              <div className="adm-chart-bar" style={{ height: `${Math.max((d.count / max) * 100, 2)}%` }} />
+            </div>
+            <div className="adm-chart-label">
+              {d.date === today ? "Today" : new Date(d.date + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }

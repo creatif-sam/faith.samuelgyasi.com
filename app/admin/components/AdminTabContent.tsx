@@ -55,7 +55,11 @@ interface Props {
 export default function AdminTabContent({ tab, db, load, ask, modals, setConfirm, onNav, mailSub, setMailSub, posts, setPosts, blogSeries, blogTags, subs, msgs, logs, inbox, templates, campaigns, analytics, testimonials, libraryItems, upcomingEvents, feedbacks, blogComments, trainings, galleryThemes, eventRegistrations, prayerSubmissions, discipleshipContent, disciples, faithTests, users, announcements }: Props) {
   return (
     <>
-      {tab === "overview" && <OverviewTab posts={posts} subs={subs} msgs={msgs} logs={logs} analytics={analytics} onNav={onNav} />}
+      {tab === "overview" && (
+        <OverviewTab posts={posts} subs={subs} msgs={msgs} logs={logs} analytics={analytics} onNav={onNav}
+          inbox={inbox} prayers={prayerSubmissions} comments={blogComments} feedbacks={feedbacks}
+          registrations={eventRegistrations} upcomingEvents={upcomingEvents} onOpenPost={modals.openPost} />
+      )}
       {tab === "analytics" && <AnalyticsTab analytics={analytics} />}
       {tab === "users" && <UsersTab users={users} />}
       {tab === "logs" && <LogsTab logs={logs} />}

@@ -21,21 +21,22 @@ export default function AdminPage() {
         unreadMsgs={state.unreadMsgs} unreadInbox={state.unreadInbox}
         unreadFeedback={state.unreadFeedback} unprayedSubmissions={state.unprayedSubmissions}
         unapprovedComments={state.unapprovedComments}
-        onGo={state.go} onLogout={state.handleLogout}
+        onGo={state.go}
       />
 
-      <div className="flex-1 flex flex-col h-full overflow-hidden">
+      <div className="flex-1 min-w-0 flex flex-col h-full overflow-hidden">
         <AdminTopbar
+          tab={state.tab} onMenu={() => state.setNavOpen(true)}
           searchQuery={state.searchQuery} setSearchQuery={state.setSearchQuery}
-          searchOpen={state.searchOpen} setSearchOpen={state.setSearchOpen}
-          notifOpen={state.notifOpen} setNotifOpen={state.setNotifOpen}
           notifications={state.notifications} unreadNotifCount={state.unreadNotifCount}
           markAllNotificationsRead={state.markAllNotificationsRead}
           theme={state.theme} setTheme={state.setTheme}
-          adminEmail={state.adminEmail} onGo={state.go} onLogout={state.handleLogout}
+          adminEmail={state.adminEmail} posts={state.posts} users={state.users}
+          onOpenPost={state.modals.openPost}
+          onGo={state.go} onLogout={state.handleLogout}
         />
 
-        <main className="adm-main flex-1 overflow-y-auto px-4 pb-8 md:px-12 md:pb-10">
+        <main className="adm-main flex-1 overflow-y-auto px-4 pt-6 pb-10 md:px-10 md:pt-8 md:pb-12">
           {state.loading ? (
             <div className="flex gap-2.5 justify-center py-[140px]">
               {[0, 200, 400].map((delay) => (

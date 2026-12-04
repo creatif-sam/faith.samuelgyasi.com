@@ -28,11 +28,11 @@ export default function MsgsTab({ msgs, templates, onRead }: MsgsTabProps) {
                 <div>
                   <div className={TW.msgName}>{m.name}{!m.read && <span className={cn(TW.badge, TW.bNew, "ml-2")}>NEW</span>}</div>
                   <div className={TW.msgMeta}>{m.email} · {new Date(m.created_at).toLocaleDateString("en-GB")}</div>
-                  {m.subject && <div className={TW.msgSubj}>Re: {m.subject}</div>}
+                  {m.subject && <div className={TW.msgSubj}>{m.subject}</div>}
                 </div>
                 <div className={cn(TW.actRow, "flex-shrink-0")}>
-                  <button className={cn(TW.btn, TW.ghost, TW.sm)} onClick={() => setExp(exp === m.id ? null : m.id)}>{exp === m.id ? "Collapse" : "Read"}</button>
-                  {!m.read && <button className={cn(TW.btn, TW.ghost, TW.sm)} onClick={() => onRead(m.id)}><CheckCheck size={9} /></button>}
+                  <button className={cn(TW.btn, TW.ghost, TW.sm)} onClick={() => setExp(exp === m.id ? null : m.id)}>{exp === m.id ? "Collapse" : "Open"}</button>
+                  {!m.read && <button className={cn(TW.btn, TW.ghost, TW.sm)} onClick={() => onRead(m.id)} aria-label="Mark as read" title="Mark as read"><CheckCheck size={12} /> Mark read</button>}
                   <button className={cn(TW.btn, TW.gold, TW.sm)} onClick={() => setRply(rply?.id === m.id ? null : m)}>
                     <Reply size={9} />Reply
                   </button>

@@ -38,7 +38,6 @@ export interface ModalOpeners {
 export function useAdminPage() {
   const [tab, setTab] = useState<Tab>("overview");
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
   const [mailSub, setMailSub] = useState<MailSubTab>("campaigns");
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [blogSeries, setBlogSeries] = useState<BlogSeries[]>([]);
@@ -100,7 +99,6 @@ export function useAdminPage() {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [adminEmail, setAdminEmail] = useState("admin@samuelgyasi.com");
   const [notifications, setNotifications] = useState<AdminNotification[]>([]);
-  const [notifOpen, setNotifOpen] = useState(false);
 
   const router = useRouter();
   const db = createClient();
@@ -215,9 +213,9 @@ export function useAdminPage() {
   };
 
   return {
-    tab, setTab, searchQuery, setSearchQuery, searchOpen, setSearchOpen,
+    tab, setTab, searchQuery, setSearchQuery,
     mailSub, setMailSub, navOpen, setNavOpen, theme, setTheme,
-    adminEmail, loading, notifications, notifOpen, setNotifOpen,
+    adminEmail, loading, notifications,
     posts, setPosts, blogSeries, blogTags, subs, msgs, logs, inbox, templates, campaigns,
     showCampaign, editCampaign, setShowCampaign,
     analytics, testimonials, libraryItems, upcomingEvents, feedbacks,

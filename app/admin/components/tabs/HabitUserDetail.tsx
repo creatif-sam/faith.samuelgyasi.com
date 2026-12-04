@@ -127,7 +127,7 @@ export default function HabitUserDetail({ selectedSummary, selectedUserHabits, s
                 <div className="px-4 pb-4 border-t border-white/[.05] pt-4">
                   <div className="mb-4">
                     <div className="flex justify-between text-[10px] text-white/40 mb-2"><span>30-day completion</span><span>{last30Count}/30 days ({completionRate}%)</span></div>
-                    <div className="h-1.5 bg-white/[.06] rounded-full overflow-hidden"><div className="h-full rounded-full" style={{ width: `${completionRate}%`, background: "linear-gradient(90deg,#546cfa,#f0cc7a)" }} /></div>
+                    <div className="h-1.5 bg-white/[.06] rounded-full overflow-hidden"><div className="h-full rounded-full" style={{ width: `${completionRate}%`, background: "linear-gradient(90deg,#546cfa,#8b9cff)" }} /></div>
                   </div>
                   <div className="text-[10px] text-white/40 mb-2">Last 30 days</div>
                   <div className="flex flex-wrap gap-1">

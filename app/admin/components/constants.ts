@@ -1,4 +1,4 @@
-﻿import {
+import {
   LayoutDashboard, BarChart3, FileText, Users, MessageSquare,
   Mail, BookOpen, Star, Calendar, MessageSquarePlus,
   GraduationCap, Images, UserCheck, Heart, List, ClipboardCheck, Tag, ScrollText, MessageCircle, Flame, Megaphone, Feather, BookUser
@@ -37,8 +37,8 @@ export const NAV = [
   { id: "trainings",            label: "Trainings",            Icon: GraduationCap     },
   { id: "upcoming",             label: "Upcoming",             Icon: Calendar          },
   { id: "participant-habits",   label: "Participant Habits",   Icon: Flame             },
-  { id: "credo",                label: "Credo (extra section)",    Icon: Feather           },
-  { id: "my-story",             label: "My Story (extra section)", Icon: BookUser          },
+  { id: "credo",                label: "Credo",                Icon: Feather           },
+  { id: "my-story",             label: "My Story",             Icon: BookUser          },
 ] as const satisfies readonly { id: Tab; label: string; Icon: React.ComponentType<{ size?: number }> }[];
 
 export const NAV_SORTED = [...NAV].sort((a, b) => {
@@ -51,11 +51,23 @@ export const NAV_SORTED = [...NAV].sort((a, b) => {
   return a.label.localeCompare(b.label);
 });
 
+// Sidebar sections. Every NAV id appears in exactly one group.
+export const NAV_GROUPS: { label: string | null; ids: Tab[] }[] = [
+  { label: null,        ids: ["overview", "analytics"] },
+  { label: "Inbox",     ids: ["messages", "mail", "prayer-submissions", "comments", "feedback"] },
+  { label: "Content",   ids: ["posts", "series", "tags", "library", "gallery", "testimonials", "announcements"] },
+  { label: "Ministry",  ids: ["discipleship", "trainings", "participant-habits", "faith-tests", "upcoming", "event-registrations"] },
+  { label: "People",    ids: ["users", "subscribers", "logs"] },
+  { label: "Site pages", ids: ["credo", "my-story"] },
+];
+
+export const NAV_BY_ID = Object.fromEntries(NAV.map((n) => [n.id, n])) as Record<Tab, (typeof NAV)[number]>;
+
 // TAILWIND CLASS CONSTANTS
 export const TW = {
   // Buttons
   btn:     "inline-flex items-center gap-2 font-poppins text-[11px] font-medium cursor-pointer rounded-lg transition-all duration-200 active:scale-[.97] border-0",
-  gold:    "bg-gradient-to-br from-[#546cfa] to-[#546cfa] text-[#09090d] px-5 py-2.5 shadow-[0_2px_12px_rgba(84,108,250,.25)] hover:from-[#3d54e0] hover:to-[#3d54e0] hover:shadow-[0_4px_18px_rgba(84,108,250,.4)]",
+  gold:    "bg-gradient-to-br from-[#546cfa] to-[#546cfa] text-[#fff] px-5 py-2.5 shadow-[0_2px_12px_rgba(84,108,250,.25)] hover:from-[#3d54e0] hover:to-[#3d54e0] hover:shadow-[0_4px_18px_rgba(84,108,250,.4)]",
   ghost:   "bg-white/5 text-white/50 border border-white/10 px-5 py-2.5 hover:bg-white/[.09] hover:text-white/85 hover:border-white/[.18]",
   danger:  "bg-red-500/10 text-red-400 border border-red-500/20 px-5 py-2.5 hover:bg-red-500/[.18] hover:border-red-500/30",
   sm:      "!px-3 !py-1.5 !text-[10px] !rounded-lg gap-1",
@@ -110,17 +122,17 @@ export const TW = {
   // Mail section switcher (big segmented toggle: Email Campaigns | Email Templates)
   mSeg:    "flex gap-1 mb-7 bg-white/[.03] border border-white/[.06] rounded-lg p-1.5",
   mSegTab: "flex-1 flex items-center justify-center gap-1.5 sm:gap-2.5 px-2 sm:px-6 py-3 sm:py-3.5 font-poppins text-[11px] sm:text-[13px] font-semibold text-white/45 bg-transparent border-0 cursor-pointer rounded-lg transition-all whitespace-nowrap hover:text-white/75 hover:bg-white/5",
-  mSegAct: "!text-[#09090d] !bg-gradient-to-r !from-[#546cfa] !to-[#546cfa] !shadow-[0_2px_16px_rgba(84,108,250,.3)] hover:!text-[#09090d]",
+  mSegAct: "!text-[#fff] !bg-gradient-to-r !from-[#546cfa] !to-[#546cfa] !shadow-[0_2px_16px_rgba(84,108,250,.3)] hover:!text-[#fff]",
   // Filter chips (All / Drafts / Sent)
   chipRow: "flex gap-2 items-center",
   chip:    "font-poppins text-[11px] font-medium px-4 py-2 rounded-lg cursor-pointer transition-all border bg-white/[.03] text-white/45 border-white/[.08] hover:text-white/75 hover:bg-white/[.06]",
   chipAct: "!bg-[rgba(84,108,250,.12)] !text-[#546cfa] !border-[rgba(84,108,250,.25)]",
   // Progress (recipients sent / total)
   progWrap:"w-full h-1.5 bg-white/[.06] rounded-full overflow-hidden mt-1.5 min-w-[80px]",
-  progBar: "h-full bg-gradient-to-r from-[#546cfa] to-[#f0cc7a] rounded-full transition-all duration-500",
+  progBar: "h-full bg-gradient-to-r from-[#546cfa] to-[#8b9cff] rounded-full transition-all duration-500",
   // Stats
   stat:    "bg-[#0b0c12] p-4 sm:p-6 border border-white/[.06] rounded-lg relative overflow-hidden cursor-default transition-all duration-[250ms] group hover:border-[rgba(84,108,250,.22)] hover:-translate-y-1 hover:shadow-[0_16px_40px_rgba(0,0,0,.4),0_0_0_1px_rgba(84,108,250,.1)]",
-  statNum: "font-poppins text-[24px] sm:text-[36px] font-bold leading-none mb-2 bg-gradient-to-br from-[#546cfa] to-[#f0cc7a] bg-clip-text text-transparent",
+  statNum: "adm-stat-num font-poppins text-[24px] sm:text-[32px] font-bold leading-none mb-2 tabular-nums",
   statLbl: "font-poppins text-[11px] sm:text-[12px] font-medium text-white/[.40]",
   // Icon button
   iconBtn: "bg-white/5 border border-white/[.08] text-white/40 cursor-pointer p-2 rounded-lg flex items-center transition-all hover:bg-white/10 hover:text-white/80",

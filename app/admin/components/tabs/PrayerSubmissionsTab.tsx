@@ -92,9 +92,8 @@ export default function PrayerSubmissionsTab({ prayers, onTogglePrayed, onDelete
                     )}
                   </div>
                   <div className={TW.msgMeta}>
-                    {prayer.email && <span>{prayer.email}</span>}
-                    {prayer.phone && <span> · {prayer.phone}</span>}
-                    <span> · {new Date(prayer.created_at).toLocaleString()}</span>
+                    {[prayer.email, prayer.phone, new Date(prayer.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })]
+                      .filter(Boolean).join(" · ")}
                   </div>
                   <div className={cn(TW.msgSubj, "!text-[#546cfa] !font-semibold !not-italic")}>
                     {prayer.prayer_topic}
