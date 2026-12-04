@@ -8,6 +8,10 @@ async function loadExtra(): Promise<StoryExtra | null> {
     const { data } = await createAnonClient()
       .from("my_story")
       .select("title_en,title_fr,content_en,content_fr,images")
+      // The newest row, the same one the admin editor opens. Asking for a single
+      // row without a limit failed outright whenever the table held two.
+      .order("created_at", { ascending: false })
+      .limit(1)
       .maybeSingle();
     return (data as StoryExtra | null) ?? null;
   } catch {

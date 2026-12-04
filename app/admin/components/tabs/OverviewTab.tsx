@@ -52,7 +52,7 @@ export default function OverviewTab({
   const urgentPrayers = pendingPrayers.filter((p) => p.is_urgent);
   const pendingComments = comments.filter((c) => !c.approved);
   const openFeedback = feedbacks.filter((f) => !f.resolved);
-  const recentRegs = registrations.filter((r) => since(r.registered_at, 7));
+  const recentRegs = registrations.filter((r) => r.type !== "recording" && since(r.created_at, 7));
   const eventTitle = (id: string) => upcomingEvents.find((e) => e.id === id)?.title;
 
   const attention = ([

@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, BarChart3, FileText, Users, MessageSquare,
   Mail, BookOpen, Star, Calendar, MessageSquarePlus,
-  GraduationCap, Images, UserCheck, Heart, List, ClipboardCheck, Tag, ScrollText, MessageCircle, Flame, Megaphone, Feather, BookUser
+  GraduationCap, Images, UserCheck, Heart, List, ClipboardCheck, Tag, ScrollText, MessageCircle, Flame, Megaphone, Feather, BookUser, Inbox
 } from "lucide-react";
 import { Tab } from "./types";
 
@@ -39,6 +39,7 @@ export const NAV = [
   { id: "participant-habits",   label: "Participant Habits",   Icon: Flame             },
   { id: "credo",                label: "Credo",                Icon: Feather           },
   { id: "my-story",             label: "My Story",             Icon: BookUser          },
+  { id: "requests",             label: "Requests",             Icon: Inbox             },
 ] as const satisfies readonly { id: Tab; label: string; Icon: React.ComponentType<{ size?: number }> }[];
 
 export const NAV_SORTED = [...NAV].sort((a, b) => {
@@ -54,7 +55,7 @@ export const NAV_SORTED = [...NAV].sort((a, b) => {
 // Sidebar sections. Every NAV id appears in exactly one group.
 export const NAV_GROUPS: { label: string | null; ids: Tab[] }[] = [
   { label: null,        ids: ["overview", "analytics"] },
-  { label: "Inbox",     ids: ["messages", "mail", "prayer-submissions", "comments", "feedback"] },
+  { label: "Inbox",     ids: ["messages", "requests", "mail", "prayer-submissions", "comments", "feedback"] },
   { label: "Content",   ids: ["posts", "series", "tags", "library", "gallery", "testimonials", "announcements"] },
   { label: "Ministry",  ids: ["discipleship", "trainings", "participant-habits", "faith-tests", "upcoming", "event-registrations"] },
   { label: "People",    ids: ["users", "subscribers", "logs"] },

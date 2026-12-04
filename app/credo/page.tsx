@@ -95,7 +95,7 @@ export default function CredoPage() {
   useEffect(() => {
     const fetchContent = async () => {
       const db = createClient();
-      const { data } = await db.from("credo_content").select("*").limit(1).maybeSingle();
+      const { data } = await db.from("credo_content").select("*").order("created_at", { ascending: false }).limit(1).maybeSingle();
       setDbContent(data);
       setLoading(false);
     };

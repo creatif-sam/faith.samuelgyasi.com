@@ -131,11 +131,13 @@ export interface GalleryPhoto {
 export interface EventRegistration {
   id: string;
   event_id: string;
-  name: string;
+  /** "attendance" for a registration, "recording" for a request to get the recording. */
+  type: "attendance" | "recording";
+  name: string | null;
   email: string;
   phone: string | null;
   message: string | null;
-  registered_at: string;
+  created_at: string;
 }
 
 export interface PrayerSubmission {
@@ -298,6 +300,7 @@ export type Tab =
   | "announcements"
   | "participant-habits"
   | "credo"
-  | "my-story";
+  | "my-story"
+  | "requests";
 
 export type MailSubTab = "campaigns" | "templates" | "compose" | "inbox" | "sent";

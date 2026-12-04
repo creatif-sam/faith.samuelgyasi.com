@@ -137,7 +137,7 @@ export function useAdminPage() {
       db.from("blog_comments").select("*").order("created_at",{ascending:false}),
       db.from("trainings").select("*").order("sort_order",{ascending:true}).order("created_at",{ascending:false}),
       db.from("gallery_themes").select("*, photos:gallery_photos(*)").order("sort_order",{ascending:true}),
-      db.from("event_registrations").select("*").order("registered_at",{ascending:false}),
+      db.from("event_registrations").select("*").order("created_at",{ascending:false}),
       db.from("prayer_submissions").select("*").order("created_at",{ascending:false}),
       db.from("discipleship_content").select("*").single(),
       db.from("faith_tests").select("*").order("sort_order",{ascending:true}).order("created_at",{ascending:false}),

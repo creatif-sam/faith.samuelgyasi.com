@@ -33,6 +33,7 @@ import LogsTab from "./tabs/LogsTab";
 import CommentsTab from "./tabs/CommentsTab";
 import HabitsTab from "./tabs/HabitsTab";
 import AnnouncementsTab from "./tabs/AnnouncementsTab";
+import RequestsTab from "./tabs/RequestsTab";
 import { CredoExtraEditor, MyStoryExtraEditor } from "./tabs/PageExtraEditors";
 
 interface Props {
@@ -290,6 +291,7 @@ export default function AdminTabContent({ tab, db, load, ask, modals, setConfirm
         />
       )}
       {tab === "participant-habits" && <HabitsTab />}
+      {tab === "requests" && <RequestsTab db={db} ask={ask} />}
       {tab === "credo" && <CredoExtraEditor db={db} />}
       {tab === "my-story" && <MyStoryExtraEditor db={db} />}
       {tab === "announcements" && (

@@ -1,28 +1,8 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { SupabaseClient } from "@supabase/supabase-js";
 import { cn } from "@/lib/utils";
 import { TW } from "../constants";
-import { UpcomingEvent } from "../types";
-
-interface EventRegistration {
-  id: string;
-  event_id: string;
-  name: string;
-  email: string;
-  phone: string | null;
-  message: string | null;
-  registered_at: string;
-}
-
-interface RecordingRequest {
-  id: string;
-  event_id: string;
-  name: string;
-  email: string;
-  phone: string | null;
-  message: string | null;
-  requested_at: string;
-}
+import type { UpcomingEvent, EventRegistration } from "../types";
 
 interface EventRegistrationsTabProps {
   events: UpcomingEvent[];
@@ -31,7 +11,7 @@ interface EventRegistrationsTabProps {
 
 export default function EventRegistrationsTab({ events, db }: EventRegistrationsTabProps) {
   const [registrations, setRegistrations] = useState<EventRegistration[]>([]);
-  const [recordingRequests, setRecordingRequests] = useState<RecordingRequest[]>([]);
+  const [recordingRequests, setRecordingRequests] = useState<EventRegistration[]>([]);
   const [selectedEvent, setSelectedEvent] = useState<string>("all");
   const [viewType, setViewType] = useState<"registrations" | "recordings">("registrations");
   const [loading, setLoading] = useState(true);
@@ -40,25 +20,16 @@ export default function EventRegistrationsTab({ events, db }: EventRegistrations
     loadData();
   }, [selectedEvent]);
 
+  // Registrations and recording requests live in the same table, told apart by "type".
   const loadData = async () => {
     setLoading(true);
-    
-    // Load registrations
-    let regQuery = db.from("event_registrations").select("*").order("registered_at", { ascending: false });
-    if (selectedEvent !== "all") {
-      regQuery = regQuery.eq("event_id", selectedEvent);
-    }
-    const { data: regData } = await regQuery;
-    setRegistrations((regData as EventRegistration[]) ?? []);
-
-    // Load recording requests
-    let recQuery = db.from("recording_requests").select("*").order("requested_at", { ascending: false });
-    if (selectedEvent !== "all") {
-      recQuery = recQuery.eq("event_id", selectedEvent);
-    }
-    const { data: recData } = await recQuery;
-    setRecordingRequests((recData as RecordingRequest[]) ?? []);
-    
+    let query = db.from("event_registrations").select("*").order("created_at", { ascending: false });
+    if (selectedEvent !== "all") query = query.eq("event_id", selectedEvent);
+    const { data, error } = await query;
+    if (error) console.warn("Could not load event registrations:", error.message);
+    const rows = (data as EventRegistration[]) ?? [];
+    setRegistrations(rows.filter((r) => r.type !== "recording"));
+    setRecordingRequests(rows.filter((r) => r.type === "recording"));
     setLoading(false);
   };
 
@@ -77,7 +48,7 @@ export default function EventRegistrationsTab({ events, db }: EventRegistrations
     if (!acc[req.event_id]) acc[req.event_id] = [];
     acc[req.event_id].push(req);
     return acc;
-  }, {} as Record<string, RecordingRequest[]>);
+  }, {} as Record<string, EventRegistration[]>);
 
   const currentData = viewType === "registrations" ? registrations : recordingRequests;
   const currentGrouped = viewType === "registrations" ? groupedRegistrations : groupedRecordings;
@@ -140,13 +111,13 @@ export default function EventRegistrationsTab({ events, db }: EventRegistrations
             <tbody>
               {currentData.map((item) => (
                 <tr key={item.id} className="hover:[&>td]:bg-[rgba(84,108,250,.04)]">
-                  <td className={TW.td} style={{ color: "#f0ece4", fontWeight: 500 }}>{item.name}</td>
+                  <td className={TW.td} style={{ color: "#f0ece4", fontWeight: 500 }}>{item.name ?? "—"}</td>
                   <td className={TW.td} style={{ fontSize: "12px" }}>{item.email}</td>
                   <td className={TW.td} style={{ fontSize: "12px" }}>{item.phone ?? "—"}</td>
                   <td className={TW.td} style={{ fontSize: "11px", maxWidth: "200px" }}>{item.message ?? "—"}</td>
                   <td className={TW.td} style={{ fontSize: "11px", whiteSpace: "nowrap" }}>
-                    {new Date(viewType === "registrations" ? (item as EventRegistration).registered_at : (item as RecordingRequest).requested_at).toLocaleDateString()}{" "}
-                    {new Date(viewType === "registrations" ? (item as EventRegistration).registered_at : (item as RecordingRequest).requested_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {new Date(item.created_at).toLocaleDateString()}{" "}
+                    {new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </td>
                 </tr>
               ))}
@@ -174,13 +145,13 @@ export default function EventRegistrationsTab({ events, db }: EventRegistrations
                     </tr>
                   </thead>
                   <tbody>
-                    {items.map((item: EventRegistration | RecordingRequest) => (
+                    {items.map((item) => (
                       <tr key={item.id} className="hover:[&>td]:bg-[rgba(84,108,250,.04)]">
-                        <td className={TW.td} style={{ color: "#f0ece4", fontWeight: 500 }}>{item.name}</td>
+                        <td className={TW.td} style={{ color: "#f0ece4", fontWeight: 500 }}>{item.name ?? "—"}</td>
                         <td className={TW.td} style={{ fontSize: "12px" }}>{item.email}</td>
                         <td className={TW.td} style={{ fontSize: "12px" }}>{item.phone ?? "—"}</td>
                         <td className={TW.td} style={{ fontSize: "11px", whiteSpace: "nowrap" }}>
-                          {new Date(viewType === "registrations" ? (item as EventRegistration).registered_at : (item as RecordingRequest).requested_at).toLocaleDateString()}
+                          {new Date(item.created_at).toLocaleDateString()}
                         </td>
                       </tr>
                     ))}

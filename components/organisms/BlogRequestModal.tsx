@@ -49,7 +49,7 @@ export function BlogRequestModal({ onClose, lang }: BlogRequestModalProps) {
       ? `Blog Topic Request: ${topic.trim()}\n\nAdditional Details:\n${details.trim()}`
       : `Blog Topic Request: ${topic.trim()}`;
 
-    const { error } = await db.from("messages").insert([{
+    const { error } = await db.from("contact_messages").insert([{
       name: name.trim(),
       email: email.trim(),
       subject: `Blog Request: ${topic.trim()}`,

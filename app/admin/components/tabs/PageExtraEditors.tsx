@@ -14,7 +14,8 @@ type Db = ReturnType<typeof createClient>;
 function useSingleRow<T extends { id: string }>(db: SupabaseClient, table: string) {
   const [row, setRow] = useState<T | null | undefined>(undefined);
   const reload = useCallback(async () => {
-    const { data, error } = await db.from(table).select("*").limit(1).maybeSingle();
+    // The newest row, the same one the public page shows.
+    const { data, error } = await db.from(table).select("*").order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (error) console.warn(`Could not load ${table}:`, error.message);
     setRow((data as T | null) ?? null);
   }, [db, table]);
