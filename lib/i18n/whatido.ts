@@ -1,6 +1,4 @@
 // lib/i18n/whatido.ts — What I Do section bilingual content
-import type { Lang } from "./types";
-
 export const whatidoTranslations = {
   label: {
     en: "What I Do",
@@ -17,8 +15,8 @@ export const whatidoTranslations = {
     },
   },
   subtitle: {
-    en: "Faith. Prayer. The Word. Each role Samuel holds is an expression of one conviction: that a life worth living is one poured out in service to God and to others.",
-    fr: "Foi. Prière. La Parole. Chaque rôle que Samuel occupe est l'expression d'une conviction : qu'une vie qui vaut la peine d'être vécue est celle versée au service de Dieu et des autres.",
+    en: "Faith. Prayer. The Word. Each role I hold is an expression of one conviction: that a life worth living is one poured out in service to God and to others.",
+    fr: "Foi. Prière. La Parole. Chaque rôle que j'occupe est l'expression d'une conviction : qu'une vie qui vaut la peine d'être vécue est celle versée au service de Dieu et des autres.",
   },
   roles: [
     {
@@ -33,7 +31,7 @@ export const whatidoTranslations = {
       },
       description: {
         en: "I serve on a nine-member board of presiding elders, leading church affairs and ministry alongside our pastors for a community of 400+ believers in Rabat, Morocco.",
-        fr: "Je fais partie conseil Presbytere, assurant la direction des affaires de l’Église et du ministère aux côtés de nos pasteurs, pour une communauté de plus de 400 fidèles à Rabat, au Maroc",
+        fr: "Je fais partie du conseil presbytéral, assurant la direction des affaires de l’Église et du ministère aux côtés de nos pasteurs, pour une communauté de plus de 400 fidèles à Rabat, au Maroc.",
       },
     },
     {
@@ -47,8 +45,8 @@ export const whatidoTranslations = {
         fr: "Ministère Personnel",
       },
       description: {
-        en: "Quietly and faithfully walking alongside individuals navigating questions of faith, purpose, identity, and calling. Mentorship, for Samuel, is the most personal form of investment — giving what was once given to him.",
-        fr: "Marchant tranquillement et fidèlement aux côtés de personnes qui naviguent dans des questions de foi, de but, d'identité et d'appel. Le mentorat, pour Samuel, est la forme d'investissement la plus personnelle — donner ce qui lui a été donné autrefois.",
+        en: "Quietly and faithfully walking alongside people navigating questions of faith, purpose, identity, and calling. For me, mentorship is the most personal form of investment — giving what was once given to me.",
+        fr: "Marcher discrètement et fidèlement aux côtés de personnes qui traversent des questions de foi, de but, d'identité et d'appel. Pour moi, le mentorat est la forme d'investissement la plus personnelle — donner ce que j'ai moi-même reçu.",
       },
     },
     {
@@ -62,8 +60,8 @@ export const whatidoTranslations = {
         fr: "Le Journal de Foi",
       },
       description: {
-        en: "Writing reflections on Scripture, prayer, and the daily experience of walking with God. Samuel believes that every essay is an act of worship — offering words that might help another soul trust the Lord more deeply.",
-        fr: "Écrire des réflexions sur les Écritures, la prière et l'expérience quotidienne de marcher avec Dieu. Samuel croit que chaque essai est un acte d'adoration — offrant des mots qui pourraient aider une autre âme à faire davantage confiance au Seigneur.",
+        en: "Writing reflections on Scripture, prayer, and the daily experience of walking with God. I believe that every essay is an act of worship — offering words that might help another soul trust the Lord more deeply.",
+        fr: "Écrire des réflexions sur les Écritures, la prière et l'expérience quotidienne de marcher avec Dieu. Je crois que chaque texte est un acte d'adoration — des mots qui pourraient aider une autre âme à faire davantage confiance au Seigneur.",
       },
     },
     {
@@ -77,9 +75,9 @@ export const whatidoTranslations = {
         fr: "Église Locale & Communauté",
       },
       description: {
-        en: "Opening the Word of God in small groups, Bible studies, and one-on-one settings. Samuel is passionate about making Scripture accessible, beautiful, and alive — not just studied, but lived.",
-        fr: "Ouvrir la Parole de Dieu dans de petits groupes, des études bibliques et des contextes en tête-à-tête. Samuel est passionné par rendre les Écritures accessibles, belles et vivantes — non seulement étudiées, mais vécues.",
+        en: "Opening the Word of God in small groups, Bible studies, and one-on-one settings. I am passionate about making Scripture accessible, beautiful, and alive — not just studied, but lived.",
+        fr: "Ouvrir la Parole de Dieu dans de petits groupes, des études bibliques et des contextes en tête-à-tête. Je suis passionné par l'idée de rendre les Écritures accessibles, belles et vivantes — non seulement étudiées, mais vécues.",
       },
     },
   ],
-} satisfies Record<string, any>;
+} as const;

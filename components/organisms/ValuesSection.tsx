@@ -76,7 +76,7 @@ export function ValuesSection() {
 
         .values-header {
           text-align: center;
-          margin-bottom: 80px;
+          margin-bottom: 56px;
           opacity: 0;
           transform: translateY(30px);
           animation: vs-rise 0.8s 0.1s ease forwards;
@@ -119,9 +119,9 @@ export function ValuesSection() {
         .values-sub {
           margin-top: 18px;
           font-family: var(--font-poppins), 'Poppins', sans-serif;
-          font-size: clamp(16px, 1.8vw, 20px);
+          font-size: clamp(16px, 1.6vw, 19px);
+          line-height: 1.6;
           color: var(--gray-mid);
-          font-style: italic;
         }
 
         /* ── Cards grid ── */
@@ -133,7 +133,7 @@ export function ValuesSection() {
 
         .vs-card {
           position: relative;
-          padding: 56px 40px 48px;
+          padding: 48px 40px 44px;
           background: rgba(255,255,255,0.02);
           border: 1px solid rgba(123,143,252,0.1);
           overflow: hidden;
@@ -181,24 +181,6 @@ export function ValuesSection() {
         }
         .vs-card:hover::after { width: 100%; }
 
-        /* Big "E" letter in background */
-        .vs-card-bg-letter {
-          position: absolute;
-          top: -20px; right: -10px;
-          font-family: var(--font-playfair), 'Playfair Display', serif;
-          font-size: 180px;
-          font-weight: 900;
-          color: rgba(123,143,252,0.04);
-          line-height: 1;
-          pointer-events: none;
-          transition: color 0.4s, transform 0.5s;
-          user-select: none;
-        }
-        .vs-card:hover .vs-card-bg-letter {
-          color: rgba(123,143,252,0.08);
-          transform: scale(1.05) translateY(-8px);
-        }
-
         .vs-card-num {
           font-family: var(--font-poppins), 'Poppins', sans-serif;
           font-size: 10px;
@@ -244,16 +226,13 @@ export function ValuesSection() {
 
         .vs-card-body {
           font-family: var(--font-poppins), 'Poppins', sans-serif;
-          font-size: clamp(15px, 1.4vw, 17px);
-          line-height: 1.7;
-          color: var(--gray-mid);
-          font-style: italic;
-          transition: color 0.3s;
+          font-size: 16.5px;
+          line-height: 1.75;
+          color: var(--accent);
         }
-        .vs-card:hover .vs-card-body { color: var(--accent); }
 
         .values-more {
-          margin-top: 40px;
+          margin-top: 48px;
           text-align: center;
         }
         .values-more a {
@@ -272,61 +251,9 @@ export function ValuesSection() {
         .values-more a:hover { border-bottom-color: currentColor; }
         .values-more a:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 2px; }
 
-        /* ── "3 E's" accent strip ── */
-        .values-trio-strip {
-          display: flex;
-          justify-content: center;
-          gap: 0;
-          margin-top: 64px;
-          opacity: 0;
-          animation: vs-rise 0.8s 0.7s ease forwards;
-        }
-
-        .vts-item {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          padding: 0 40px;
-          position: relative;
-        }
-
-        .vts-item + .vts-item::before {
-          content: '';
-          position: absolute;
-          left: 0; top: 50%;
-          transform: translateY(-50%);
-          height: 36px; width: 1px;
-          background: rgba(123,143,252,0.25);
-        }
-
-        .vts-big {
-          font-family: var(--font-playfair), 'Playfair Display', serif;
-          font-size: clamp(40px, 5vw, 64px);
-          font-weight: 900;
-          color: var(--gold);
-          line-height: 1;
-          animation: vs-pulse 3s ease-in-out infinite;
-        }
-        .vts-item:nth-child(2) .vts-big { animation-delay: 0.4s; }
-        .vts-item:nth-child(3) .vts-big { animation-delay: 0.8s; }
-
-        .vts-label {
-          font-family: var(--font-poppins), 'Poppins', sans-serif;
-          font-size: 9px;
-          letter-spacing: 0.25em;
-          text-transform: uppercase;
-          color: var(--gray-mid);
-          margin-top: 6px;
-        }
-
         @keyframes vs-rise {
           from { opacity: 0; transform: translateY(30px); }
           to   { opacity: 1; transform: translateY(0); }
-        }
-
-        @keyframes vs-pulse {
-          0%, 100% { opacity: 0.7; transform: scale(1); }
-          50%       { opacity: 1;   transform: scale(1.06); }
         }
 
         /* ── Responsive ── */
@@ -335,15 +262,13 @@ export function ValuesSection() {
             grid-template-columns: 1fr;
             gap: 1px;
           }
-          .values-section { padding: 80px 24px; }
-          .vs-card { padding: 40px 28px; }
-          .vts-item { padding: 0 24px; }
+          .values-section { padding: 72px 20px; }
+          .values-header { margin-bottom: 36px; }
+          .vs-card { padding: 32px 24px; }
+          .vs-card-num { margin-bottom: 14px; }
+          .vs-card-glyph { margin-bottom: 12px; }
         }
 
-        @media (max-width: 520px) {
-          .values-trio-strip { flex-direction: column; align-items: center; gap: 24px; }
-          .vts-item + .vts-item::before { display: none; }
-        }
       `}</style>
 
       <div className="values-inner">
@@ -368,7 +293,6 @@ export function ValuesSection() {
                 className="vs-card"
                 ref={(el) => { cardsRef.current[i] = el; }}
               >
-                <span className="vs-card-bg-letter">{v.letter}</span>
                 <p className="vs-card-num">{v.number}</p>
                 <span className="vs-card-glyph"><GlyphIcon size={20} /></span>
                 <h3 className="vs-card-word">{v.word[lang]}</h3>
@@ -376,16 +300,6 @@ export function ValuesSection() {
               </div>
             );
           })}
-        </div>
-
-        {/* Animated trio footer */}
-        <div className="values-trio-strip">
-          {t.values.map((v) => (
-            <div key={v.word[lang]} className="vts-item">
-              <span className="vts-big">{v.letter}</span>
-              <span className="vts-label">{v.word[lang]}</span>
-            </div>
-          ))}
         </div>
 
         <p className="values-more">

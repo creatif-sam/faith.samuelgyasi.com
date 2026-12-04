@@ -25,16 +25,17 @@ interface BlogPost {
 export function LatestBlogsSection() {
   const { lang } = useLang();
   const [posts, setPosts] = useState<BlogPost[]>([]);
+  const fr = lang === "fr";
 
-  const translations = {
-    label: lang === "fr" ? "Journal de Foi" : "Faith Journal",
-    title: lang === "fr" ? "Dernières Réflexions" : "Latest Reflections",
-    subtitle: lang === "fr" 
-      ? "Écrits récents sur les Écritures, les convictions sacrées et la pratique quotidienne de faire confiance à Dieu." 
+  const tr = {
+    label: fr ? "Journal de Foi" : "Faith Journal",
+    title: fr ? "Dernières Réflexions" : "Latest Reflections",
+    subtitle: fr
+      ? "Écrits récents sur les Écritures, les convictions sacrées et la pratique quotidienne de faire confiance à Dieu."
       : "Recent writings on Scripture, sacred conviction, and the daily practice of trusting God.",
-    readReflection: lang === "fr" ? "Lire la Réflexion" : "Read Reflection",
-    viewAll: lang === "fr" ? "Voir Toutes les Réflexions" : "View All Reflections",
-    minRead: lang === "fr" ? "min de lecture" : "min read",
+    readReflection: fr ? "Lire la réflexion" : "Read reflection",
+    viewAll: fr ? "Voir toutes les réflexions" : "View all reflections",
+    minRead: fr ? "min de lecture" : "min read",
   };
 
   useEffect(() => {
@@ -45,8 +46,7 @@ export function LatestBlogsSection() {
         .select("id,title,title_fr,slug,category,excerpt,excerpt_fr,read_time_minutes,featured_image_url,created_at")
         .eq("published", true)
         .order("created_at", { ascending: false })
-        .limit(2);
-      
+        .limit(3);
       if (data) setPosts(data);
     };
     fetchPosts();
@@ -55,84 +55,59 @@ export function LatestBlogsSection() {
   if (posts.length === 0) return null;
 
   return (
-    <section id="latest-reflections" className="portfolio-section pillars-section">
+    <section id="latest-reflections" className="portfolio-section lb-section">
       <div className="section-inner">
-        <SectionLabel>{translations.label}</SectionLabel>
+        <SectionLabel>{tr.label}</SectionLabel>
 
-        <ScrollReveal className="pillars-header">
-          <h2 className="pillars-title">{translations.title}</h2>
-          <p className="pillars-sub">
-            {translations.subtitle}
-          </p>
+        <ScrollReveal className="lb-header">
+          <h2 className="lb-title">{tr.title}</h2>
+          <p className="lb-sub">{tr.subtitle}</p>
         </ScrollReveal>
 
-        <div className="pillars-grid">
-          {posts.map((post) => {
-            const title = lang === "fr" && post.title_fr ? post.title_fr : post.title;
-            const excerpt = lang === "fr" && post.excerpt_fr ? post.excerpt_fr : post.excerpt;
-            
+        <div className={`lb-grid lb-grid--${posts.length}`}>
+          {posts.map((post, i) => {
+            const title = fr && post.title_fr ? post.title_fr : post.title;
+            const excerpt = fr && post.excerpt_fr ? post.excerpt_fr : post.excerpt;
+            const href = localizedHref(lang, `/blog/${post.slug}`);
+            const date = new Date(post.created_at).toLocaleDateString(fr ? "fr-FR" : "en-GB", {
+              day: "numeric", month: "long", year: "numeric",
+            });
+
             return (
-              <ScrollReveal key={post.id}>
-                <div className="pillar-card" style={{ padding: 0, overflow: 'hidden' }}>
+              <ScrollReveal key={post.id} delay={`${i * 0.08}s`} className="lb-reveal">
+                <article className="lb-card">
                   {post.featured_image_url && (
-                    <div style={{ overflow: 'hidden', height: '180px' }}>
-                      <img
-                        src={post.featured_image_url}
-                        alt={title}
-                        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                      />
-                    </div>
-                  )}
-                  <div style={{ padding: '28px 32px 32px' }}>
-                    <span className="pillar-icon" style={{ fontSize: "12px", fontFamily: "var(--font-poppins,'Poppins', sans-serif)", letterSpacing: ".24em", textTransform: "uppercase", color: "var(--gold)" }}>
-                      {post.category}
-                    </span>
-                    <div className="pillar-name" style={{ fontSize: "22px" }}>{title}</div>
-                    {excerpt && (
-                      <p className="pillar-desc">{excerpt}</p>
-                    )}
-                    <div className="pillar-verse">
-                      {new Date(post.created_at).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", {
-                        day: "numeric",
-                        month: "long",
-                        year: "numeric",
-                      })}
-                      {" · "}
-                      {post.read_time_minutes} {translations.minRead}
-                    </div>
-                    <Link href={localizedHref(lang, `/blog/${post.slug}`)} className="pillar-cta">
-                      {translations.readReflection} <ArrowRight size={13} />
+                    <Link href={href} className="lb-cover" tabIndex={-1} aria-hidden>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={post.featured_image_url} alt="" loading="lazy" decoding="async" />
                     </Link>
+                  )}
+                  <div className="lb-body">
+                    <span className="lb-tag">{post.category}</span>
+                    <h3 className="lb-card-title">
+                      <Link href={href}>{title}</Link>
+                    </h3>
+                    {excerpt && <p className="lb-excerpt">{excerpt}</p>}
+                    <div className="lb-foot">
+                      <span className="lb-meta">
+                        {date} <span aria-hidden>·</span> {post.read_time_minutes} {tr.minRead}
+                      </span>
+                      <Link href={href} className="lb-cta" aria-label={`${tr.readReflection}: ${title}`}>
+                        {tr.readReflection} <ArrowRight size={14} aria-hidden />
+                      </Link>
+                    </div>
                   </div>
-                </div>
+                </article>
               </ScrollReveal>
             );
           })}
         </div>
 
-        <ScrollReveal>
-          <div style={{ textAlign: "center", marginTop: "56px" }}>
-            <Link
-              href={localizedHref(lang, "/blog")}
-              style={{
-                fontFamily: "var(--font-poppins,'Poppins', sans-serif)",
-                fontSize: "10px",
-                letterSpacing: ".22em",
-                textTransform: "uppercase",
-                color: "var(--gold)",
-                textDecoration: "none",
-                border: "1px solid rgba(123,143,252,.3)",
-                padding: "14px 36px",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "8px",
-                transition: "border-color .3s, color .3s",
-              }}
-            >
-              {translations.viewAll} <ArrowRight size={13} />
-            </Link>
-          </div>
-        </ScrollReveal>
+        <div className="lb-all">
+          <Link href={localizedHref(lang, "/blog")} className="lb-all-btn">
+            {tr.viewAll} <ArrowRight size={15} aria-hidden />
+          </Link>
+        </div>
       </div>
     </section>
   );
