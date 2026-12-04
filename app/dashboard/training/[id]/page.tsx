@@ -1,18 +1,26 @@
 ﻿"use client";
+// A training's lesson player: the current lesson on the left (video, notes,
+// mark complete), the course progress and lesson list on the right.
 
-import { useEffect, useState, useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useTheme } from "next-themes";
+import { toast } from "sonner";
+import {
+  ArrowLeft, BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, FileText, Headphones, PartyPopper,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { CheckCircle2, Circle, Play, ArrowLeft, BookOpen, Moon, Sun } from "lucide-react";
+import { useLang } from "@/lib/i18n";
+import { ThemeMenu } from "@/components/theme-switcher";
+import { translations } from "../../translations";
+import { lessonStyles } from "./styles";
 
 interface Training {
   id: string;
   title: string;
   description: string | null;
-  thumbnail_url: string | null;
-  category: string;
-  total_lessons: number;
+  category: string | null;
 }
 
 interface Lesson {
@@ -24,370 +32,363 @@ interface Lesson {
   sort_order: number;
 }
 
-interface Props {
-  params: { id: string };
+type Media =
+  | { kind: "embed"; src: string }
+  | { kind: "video"; src: string }
+  | { kind: "audio"; src: string }
+  | { kind: "link"; href: string }
+  | { kind: "none" };
+
+/** Works out how to play a lesson's media link. */
+function lessonMedia(url: string | null): Media {
+  if (!url) return { kind: "none" };
+  const yt = url.match(/^.*(?:youtu\.be\/|v\/|embed\/|shorts\/|watch\?v=|&v=)([^#&?]{11})/);
+  if (yt) return { kind: "embed", src: `https://www.youtube-nocookie.com/embed/${yt[1]}?rel=0&modestbranding=1` };
+  const vimeo = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (vimeo) return { kind: "embed", src: `https://player.vimeo.com/video/${vimeo[1]}` };
+  const path = url.split(/[?#]/)[0].toLowerCase();
+  if (/\.(mp4|webm|mov|m4v)$/.test(path)) return { kind: "video", src: url };
+  if (/\.(mp3|m4a|wav|ogg|aac)$/.test(path)) return { kind: "audio", src: url };
+  return { kind: "link", href: url };
 }
 
-function getYouTubeId(url: string): string | null {
-  const m = url.match(/^.*(youtu\.be\/|v\/|embed\/|watch\?v=|&v=)([^#&?]{11})/);
-  return m ? m[2] : null;
-}
+const BACK_HREF = "/dashboard?tab=my-trainings";
 
-const css = `
-.tn-pg {
-  min-height: 100vh;
-  font-family: var(--font-poppins), 'Poppins', sans-serif;
-}
-.tn-theme-dark {
-  --tn-bg: #07080c;
-  --tn-surface: #0b0c12;
-  --tn-border: rgba(255,255,255,.06);
-  --tn-text: #eef0f5;
-  --tn-muted: rgba(255,255,255,.45);
-}
-.tn-theme-light {
-  --tn-bg: #f7f8fb;
-  --tn-surface: #ffffff;
-  --tn-border: rgba(15,23,42,.12);
-  --tn-text: #0f172a;
-  --tn-muted: #334155;
-}
-.tn-pg {
-  background: var(--tn-bg);
-  color: var(--tn-text);
-}
-.tn-nav {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
-  height: 64px; background: color-mix(in srgb, var(--tn-surface) 94%, transparent);
-  border-bottom: 1px solid var(--tn-border);
-  display: flex; align-items: center; padding: 0 40px; gap: 16px;
-  backdrop-filter: blur(20px);
-}
-.tn-back {
-  display: flex; align-items: center; gap: 6px;
-  font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase;
-  color: var(--tn-muted); text-decoration: none; transition: color .2s;
-}
-.tn-back:hover { color: #546cfa; }
-.tn-theme-toggle {
-  position: fixed;
-  top: 14px;
-  right: 14px;
-  z-index: 320;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  border: 1px solid rgba(84,108,250,.62);
-  background: linear-gradient(135deg,#546cfa,#546cfa);
-  color: #09090d;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: 0 8px 24px rgba(0,0,0,.25);
-}
-.tn-body { max-width: 1100px; margin: 0 auto; padding: 88px 5% 80px; }
+export default function TrainingPage() {
+  const { id } = useParams<{ id: string }>();
+  const { lang } = useLang();
+  const t = translations[lang];
+  const { resolvedTheme } = useTheme();
+  const theme = resolvedTheme === "light" ? "light" : "dark";
+  const [db] = useState(() => createClient());
 
-/* HERO */
-.tn-hero {
-  display: grid; grid-template-columns: 1fr 2fr; gap: 40px;
-  margin-bottom: 56px; align-items: start;
-}
-.tn-thumb {
-  width: 100%; aspect-ratio: 16/9; border-radius: 6px; overflow: hidden;
-  background: rgba(123,143,252,.07);
-  display: flex; align-items: center; justify-content: center;
-}
-.tn-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.tn-hero-content { display: flex; flex-direction: column; gap: 12px; }
-.tn-cat {
-  font-family: var(--font-poppins), sans-serif;
-  font-size: 9px; letter-spacing: .3em; text-transform: uppercase;
-  background: linear-gradient(90deg,#546cfa,#546cfa);
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-}
-.tn-title {
-  font-family: var(--font-poppins), sans-serif;
-  font-size: clamp(24px,3.5vw,40px); font-weight: 800; line-height: 1.15; color: var(--tn-text);
-}
-.tn-desc { font-size: 14px; color: var(--tn-muted); line-height: 1.7; font-weight: 300; }
-
-/* PROGRESS */
-.tn-progress-row {
-  display: flex; align-items: center; gap: 12px; margin-top: 8px;
-}
-.tn-progress-bar {
-  flex: 1; height: 6px; background: color-mix(in srgb, var(--tn-text) 10%, transparent); border-radius: 3px; overflow: hidden;
-}
-.tn-progress-fill {
-  height: 100%; background: linear-gradient(90deg,#546cfa,#546cfa);
-  border-radius: 3px; transition: width .5s ease;
-}
-.tn-progress-label {
-  font-size: 11px; color: #546cfa; font-weight: 600; white-space: nowrap;
-}
-
-/* LESSONS */
-.tn-section-title {
-  font-size: 11px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase;
-  color: var(--tn-muted); margin-bottom: 16px;
-  display: flex; align-items: center; gap: 10px;
-}
-.tn-section-title::after { content: ''; flex: 1; height: 1px; background: color-mix(in srgb, var(--tn-text) 12%, transparent); }
-
-.tn-lessons { display: flex; flex-direction: column; gap: 10px; }
-
-.tn-lesson {
-  background: var(--tn-surface); border: 1px solid var(--tn-border); border-radius: 6px;
-  overflow: hidden; transition: border-color .3s;
-}
-.tn-lesson.completed { border-color: rgba(123,143,252,.2); }
-.tn-lesson-header {
-  display: flex; align-items: center; gap: 14px; padding: 16px 20px; cursor: pointer;
-}
-.tn-lesson-check {
-  flex-shrink: 0; cursor: pointer; color: rgba(255,255,255,.2);
-  background: transparent; border: none; display: flex; transition: color .2s;
-}
-.tn-lesson.completed .tn-lesson-check { color: #546cfa; }
-.tn-lesson-title {
-  flex: 1; font-size: 14px; font-weight: 500; color: var(--tn-text); line-height: 1.3;
-  transition: color .2s;
-}
-.tn-lesson.completed .tn-lesson-title { color: rgba(255,255,255,.55); text-decoration: line-through; text-decoration-color: rgba(123,143,252,.4); }
-.tn-lesson-dur {
-  font-family: var(--font-poppins), sans-serif;
-  font-size: 9px; letter-spacing: .12em; text-transform: uppercase;
-  color: var(--tn-muted);
-}
-.tn-lesson-play {
-  display: flex; align-items: center; gap: 5px;
-  font-size: 11px; color: #7b8ffc; text-decoration: none;
-  font-weight: 500; transition: color .2s;
-  flex-shrink: 0;
-}
-.tn-lesson-play:hover { color: #546cfa; }
-
-/* VIDEO EMBED */
-.tn-video-wrap {
-  border-top: 1px solid color-mix(in srgb, var(--tn-text) 10%, transparent);
-  padding: 0 20px 20px; background: rgba(0,0,0,.3);
-}
-.tn-video-frame {
-  width: 100%; aspect-ratio: 16/9; border-radius: 4px; overflow: hidden; margin-top: 16px;
-}
-.tn-video-frame iframe { width: 100%; height: 100%; border: none; }
-.tn-video-desc { font-size: 13px; color: var(--tn-muted); line-height: 1.65; margin-top: 12px; }
-
-@media (max-width: 768px) {
-  .tn-nav { padding: 0 20px; }
-  .tn-body { padding: 80px 5% 60px; }
-  .tn-hero { grid-template-columns: 1fr; }
-}
-
-.tn-theme-light .tn-video-wrap { background: rgba(15,23,42,.03); }
-`;
-
-export default function TrainingDetailPage({ params }: Props) {
-  const { id } = params;
-  const router = useRouter();
   const [userId, setUserId] = useState<string | null>(null);
   const [training, setTraining] = useState<Training | null>(null);
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
-  const [openLesson, setOpenLesson] = useState<string | null>(null);
+  const [currentId, setCurrentId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
-  const db = createClient();
-
-  useEffect(() => {
-    const saved = window.localStorage.getItem("sg-dashboard-theme");
-    if (saved === "light" || saved === "dark") {
-      setTheme(saved);
-    }
-  }, []);
-
-  useEffect(() => {
-    window.localStorage.setItem("sg-dashboard-theme", theme);
-  }, [theme]);
+  const playerRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
   const load = useCallback(async () => {
     const { data: { session } } = await db.auth.getSession();
-    if (!session) { router.push("/auth/login?next=/dashboard"); return; }
+    if (!session) return; // the dashboard layout sends visitors to the login page
     setUserId(session.user.id);
 
     const [tRes, lRes, pRes] = await Promise.all([
-      db.from("trainings").select("*").eq("id", id).single(),
-      db.from("training_lessons").select("*").eq("training_id", id).order("sort_order", { ascending: true }),
-      db.from("lesson_progress")
-        .select("lesson_id")
-        .eq("user_id", session.user.id)
-        .eq("completed", true),
+      db.from("trainings").select("id,title,description,category").eq("id", id).maybeSingle(),
+      db.from("training_lessons").select("id,title,description,video_url,duration,sort_order")
+        .eq("training_id", id).order("sort_order", { ascending: true }),
+      db.from("lesson_progress").select("lesson_id").eq("user_id", session.user.id).eq("completed", true),
     ]);
 
-    setTraining(tRes.data);
-    setLessons(lRes.data ?? []);
-    setCompletedIds(new Set((pRes.data ?? []).map((p: { lesson_id: string }) => p.lesson_id)));
+    const list = (lRes.data as Lesson[]) ?? [];
+    // lesson_progress covers every training: keep only this one's lessons.
+    const ids = new Set(list.map((l) => l.id));
+    const done = new Set(((pRes.data ?? []) as { lesson_id: string }[]).map((p) => p.lesson_id).filter((x) => ids.has(x)));
+
+    setTraining((tRes.data as Training) ?? null);
+    setLessons(list);
+    setCompletedIds(done);
+    // Open the lesson from the link, else the first one not done yet.
+    const wanted = new URLSearchParams(window.location.search).get("lesson");
+    const start = list.find((l) => l.id === wanted) ?? list.find((l) => !done.has(l.id)) ?? list[0];
+    setCurrentId(start?.id ?? null);
     setLoading(false);
-  }, [db, id, router]);
+  }, [db, id]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
-  async function toggleLesson(lessonId: string) {
+  const index = lessons.findIndex((l) => l.id === currentId);
+  const lesson = index >= 0 ? lessons[index] : null;
+  const doneCount = completedIds.size;
+  const total = lessons.length;
+  const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+  const allDone = total > 0 && doneCount === total;
+
+  function openLesson(lessonId: string) {
+    setCurrentId(lessonId);
+    const url = new URL(window.location.href);
+    url.searchParams.set("lesson", lessonId);
+    window.history.replaceState({}, "", url.toString());
+    // Bring the player into view (on phones the list sits below it) and move
+    // keyboard and screen-reader focus to the new lesson's title.
+    requestAnimationFrame(() => {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const top = playerRef.current?.getBoundingClientRect().top ?? 0;
+      if (top < 0 || top > window.innerHeight * 0.5) {
+        window.scrollTo({ top: Math.max(0, window.scrollY + top - 76), behavior: reduce ? "auto" : "smooth" });
+      }
+      titleRef.current?.focus({ preventScroll: true });
+    });
+  }
+
+  async function setDone(lessonId: string, done: boolean, advance: boolean) {
     if (!userId) return;
-    const isCompleted = completedIds.has(lessonId);
-    if (isCompleted) {
-      await db.from("lesson_progress")
-        .update({ completed: false, completed_at: null })
-        .eq("user_id", userId)
-        .eq("lesson_id", lessonId);
-      setCompletedIds((prev) => { const n = new Set(prev); n.delete(lessonId); return n; });
-    } else {
-      await db.from("lesson_progress")
-        .upsert({
-          user_id: userId,
-          lesson_id: lessonId,
-          completed: true,
-          completed_at: new Date().toISOString(),
-        }, { onConflict: "user_id,lesson_id" });
-      setCompletedIds((prev) => new Set([...prev, lessonId]));
+    const before = completedIds;
+    const after = new Set(before);
+    if (done) after.add(lessonId); else after.delete(lessonId);
+    setCompletedIds(after);
+
+    if (done && advance) {
+      // Move on to the next lesson that isn't done yet, after this one.
+      const i = lessons.findIndex((l) => l.id === lessonId);
+      const next = lessons.slice(i + 1).find((l) => !after.has(l.id));
+      if (next) openLesson(next.id);
+    }
+
+    const { error } = done
+      ? await db.from("lesson_progress").upsert(
+          { user_id: userId, lesson_id: lessonId, completed: true, completed_at: new Date().toISOString() },
+          { onConflict: "user_id,lesson_id" },
+        )
+      : await db.from("lesson_progress")
+          .update({ completed: false, completed_at: null })
+          .eq("user_id", userId).eq("lesson_id", lessonId);
+    if (error) {
+      setCompletedIds(before);
+      toast.error(t.trSaveFailed);
     }
   }
 
-  const completedCount = completedIds.size;
-  const totalCount = lessons.length;
-  const pct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+  const topBar = (
+    <header className="ls-top">
+      <Link href={BACK_HREF} className="ls-back">
+        <ArrowLeft size={16} aria-hidden /> {t.trBack}
+      </Link>
+      <div className="ls-top-title">{training?.title ?? ""}</div>
+      <ThemeMenu />
+    </header>
+  );
 
   if (loading) {
     return (
-      <div style={{ minHeight: "100vh", background: theme === "light" ? "#f7f8fb" : "#07080c", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-        {[0, 200, 400].map((d) => (
-          <div key={d} style={{ width: 8, height: 8, background: "#546cfa", borderRadius: "50%", animation: "pulse 1.2s ease-in-out infinite", animationDelay: `${d}ms` }} />
-        ))}
-        <style>{`@keyframes pulse { 0%,100%{opacity:.2;transform:scale(.8)} 50%{opacity:1;transform:scale(1.1)} }`}</style>
+      <div className={`ls-root ls-${theme}`} aria-busy="true">
+        <style>{lessonStyles}</style>
+        {topBar}
+        <div className="ls-wrap">
+          <div className="ls-main">
+            <div className="ls-sk" style={{ aspectRatio: "16 / 9" }} />
+            <div className="ls-sk" style={{ height: 28, width: "55%", marginTop: 24 }} />
+          </div>
+          <div className="ls-side">
+            <div className="ls-sk" style={{ height: 130 }} />
+            <div className="ls-sk" style={{ height: 300 }} />
+          </div>
+        </div>
       </div>
     );
   }
 
   if (!training) {
     return (
-      <div style={{ minHeight: "100vh", background: theme === "light" ? "#f7f8fb" : "#07080c", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div style={{ textAlign: "center", color: theme === "light" ? "#334155" : "rgba(255,255,255,.4)", fontFamily: "Poppins,sans-serif" }}>
-          <p>Training not found.</p>
-          <Link href="/dashboard" style={{ color: "#546cfa", textDecoration: "none", fontSize: 13, display: "inline-flex", alignItems: "center", gap: 6 }}><ArrowLeft size={13} /> Back to Dashboard</Link>
+      <div className={`ls-root ls-${theme}`}>
+        <style>{lessonStyles}</style>
+        {topBar}
+        <div className="ls-state">
+          <BookOpen size={36} aria-hidden />
+          <p className="ls-state-title">{t.trNotFound}</p>
+          <p className="ls-state-hint">{t.trNotFoundHint}</p>
+          <Link href={BACK_HREF} className="ls-btn ls-btn-primary">
+            <ArrowLeft size={15} aria-hidden /> {t.trBack}
+          </Link>
         </div>
       </div>
     );
   }
 
+  const media = lessonMedia(lesson?.video_url ?? null);
+  const isDone = lesson ? completedIds.has(lesson.id) : false;
+  const hasLaterUndone = lesson ? lessons.slice(index + 1).some((l) => !completedIds.has(l.id)) : false;
+
   return (
-    <div className={`tn-pg ${theme === "light" ? "tn-theme-light" : "tn-theme-dark"}`}>
-      <style>{css}</style>
-      <button
-        type="button"
-        className="tn-theme-toggle"
-        onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
-        aria-label="Toggle theme"
-        title={theme === "dark" ? "Switch to light" : "Switch to dark"}
-      >
-        {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
-      </button>
+    <div className={`ls-root ls-${theme}`}>
+      <style>{lessonStyles}</style>
+      {topBar}
 
-      <nav className="tn-nav">
-        <Link href="/dashboard" className="tn-back">
-          <ArrowLeft size={13} /> Dashboard
-        </Link>
-      </nav>
-
-      <div className="tn-body">
-        {/* HERO */}
-        <div className="tn-hero">
-          <div className="tn-thumb">
-            {training.thumbnail_url ? (
-              <img src={training.thumbnail_url} alt={training.title} />
-            ) : (
-              <BookOpen size={48} style={{ color: "rgba(123,143,252,.25)" }} />
-            )}
-          </div>
-          <div className="tn-hero-content">
-            <div className="tn-cat">{training.category}</div>
-            <h1 className="tn-title">{training.title}</h1>
-            {training.description && <p className="tn-desc">{training.description}</p>}
-            <div className="tn-progress-row">
-              <div className="tn-progress-bar">
-                <div className="tn-progress-fill" style={{ width: `${pct}%` }} />
+      <div className="ls-wrap">
+        <main className="ls-main">
+          {allDone && (
+            <div className="ls-finished" role="status">
+              <PartyPopper size={24} aria-hidden />
+              <div className="ls-finished-text">
+                <p className="ls-finished-title">{t.trAllDoneTitle}</p>
+                <p className="ls-finished-body">{t.trAllDoneBody}</p>
               </div>
-              <span className="tn-progress-label">{completedCount}/{totalCount} lessons · {pct}%</span>
+              <Link href="/dashboard?tab=browse" className="ls-btn">
+                {t.trFindNext} <ChevronRight size={15} aria-hidden />
+              </Link>
             </div>
-          </div>
-        </div>
+          )}
 
-        {/* LESSONS */}
-        <div className="tn-section-title">Course Content</div>
-
-        {lessons.length === 0 ? (
-          <p style={{ color: "rgba(255,255,255,.25)", fontFamily: "Poppins,sans-serif", fontSize: 14, textAlign: "center", padding: "60px 0" }}>
-            No lessons have been added yet.
-          </p>
-        ) : (
-          <div className="tn-lessons">
-            {lessons.map((lesson, idx) => {
-              const done = completedIds.has(lesson.id);
-              const expanded = openLesson === lesson.id;
-              const ytId = lesson.video_url ? getYouTubeId(lesson.video_url) : null;
-
-              return (
-                <div key={lesson.id} className={`tn-lesson${done ? " completed" : ""}`}>
-                  <div className="tn-lesson-header" onClick={() => setOpenLesson(expanded ? null : lesson.id)}>
-                    <button
-                      className="tn-lesson-check"
-                      onClick={(e) => { e.stopPropagation(); toggleLesson(lesson.id); }}
-                      aria-label={done ? "Mark incomplete" : "Mark complete"}
-                    >
-                      {done ? <CheckCircle2 size={20} /> : <Circle size={20} />}
-                    </button>
-
-                    <span style={{ color: "rgba(255,255,255,.2)", fontFamily: "monospace", fontSize: 11, flexShrink: 0 }}>
-                      {String(idx + 1).padStart(2, "0")}
-                    </span>
-
-                    <div className="tn-lesson-title">{lesson.title}</div>
-
-                    {lesson.duration && <span className="tn-lesson-dur">{lesson.duration}</span>}
-
-                    {lesson.video_url && (
-                      <span className="tn-lesson-play" onClick={(e) => e.stopPropagation()}>
-                        <Play size={12} /> Watch
-                      </span>
-                    )}
+          {!lesson ? (
+            <p className="ls-empty">{t.trNoLessons}</p>
+          ) : (
+            <>
+              <div ref={playerRef}>
+                {media.kind === "embed" && (
+                  <div className="ls-player">
+                    <iframe
+                      key={lesson.id}
+                      src={media.src}
+                      title={lesson.title}
+                      loading="lazy"
+                      allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                      allowFullScreen
+                    />
                   </div>
-
-                  {expanded && (
-                    <div className="tn-video-wrap">
-                      {ytId ? (
-                        <div className="tn-video-frame">
-                          <iframe
-                            src={`https://www.youtube.com/embed/${ytId}?rel=0`}
-                            title={lesson.title}
-                            allowFullScreen
-                          />
-                        </div>
-                      ) : lesson.video_url ? (
-                        <div style={{ paddingTop: 16 }}>
-                          <a href={lesson.video_url} target="_blank" rel="noopener noreferrer"
-                            style={{ color: "#7b8ffc", fontSize: 13, textDecoration: "none" }}>
-                            ▶ Open video link
-                          </a>
-                        </div>
-                      ) : null}
-                      {lesson.description && <p className="tn-video-desc">{lesson.description}</p>}
+                )}
+                {media.kind === "video" && (
+                  <div className="ls-player">
+                    <video key={lesson.id} src={media.src} controls preload="metadata" />
+                  </div>
+                )}
+                {media.kind === "audio" && (
+                  <div className="ls-audio">
+                    <Headphones size={26} aria-hidden />
+                    <audio key={lesson.id} src={media.src} controls preload="metadata" aria-label={lesson.title} />
+                  </div>
+                )}
+                {media.kind === "link" && (
+                  <div className="ls-player">
+                    <div className="ls-player-empty">
+                      <ExternalLink size={28} aria-hidden />
+                      <p>{t.trOpenMediaHint}</p>
+                      <a href={media.href} target="_blank" rel="noopener noreferrer" className="ls-media-link">
+                        {t.trOpenMedia} <ExternalLink size={14} aria-hidden />
+                      </a>
                     </div>
+                  </div>
+                )}
+                {media.kind === "none" && (
+                  <div className="ls-player">
+                    <div className="ls-player-empty">
+                      <FileText size={28} aria-hidden />
+                      <p>{t.trNoMedia}</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="ls-lesson-head">
+                <p className="ls-kicker">
+                  {t.trLessonOf(index + 1, total)}
+                  {lesson.duration ? ` · ${lesson.duration}` : ""}
+                </p>
+                <h1 className="ls-lesson-title" ref={titleRef} tabIndex={-1}>{lesson.title}</h1>
+              </div>
+
+              <div className="ls-actions">
+                <div className="ls-actions-main">
+                  {isDone ? (
+                    <button
+                      type="button"
+                      className="ls-btn ls-btn-done"
+                      aria-pressed="true"
+                      title={t.trUndo}
+                      onClick={() => void setDone(lesson.id, false, false)}
+                    >
+                      <Check size={16} strokeWidth={3} aria-hidden /> {t.trCompleted}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="ls-btn ls-btn-primary"
+                      onClick={() => void setDone(lesson.id, true, true)}
+                    >
+                      <Check size={16} strokeWidth={3} aria-hidden /> {hasLaterUndone ? t.trCompleteNext : t.trMarkComplete}
+                    </button>
                   )}
                 </div>
-              );
-            })}
+                <button
+                  type="button"
+                  className="ls-btn"
+                  disabled={index <= 0}
+                  onClick={() => openLesson(lessons[index - 1].id)}
+                >
+                  <ChevronLeft size={16} aria-hidden /> {t.trPrev}
+                </button>
+                <button
+                  type="button"
+                  className="ls-btn"
+                  disabled={index >= total - 1}
+                  onClick={() => openLesson(lessons[index + 1].id)}
+                >
+                  {t.trNext} <ChevronRight size={16} aria-hidden />
+                </button>
+              </div>
+
+              {lesson.description && (
+                <section className="ls-notes" aria-labelledby="ls-notes-h">
+                  <h2 id="ls-notes-h">{t.trNotes}</h2>
+                  <p>{lesson.description}</p>
+                </section>
+              )}
+            </>
+          )}
+        </main>
+
+        <aside className="ls-side">
+          <div className="ls-course">
+            {training.category && <p className="ls-cat">{training.category}</p>}
+            <h2 className="ls-course-title">{training.title}</h2>
+            <div
+              className="ls-meter"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={pct}
+              aria-label={t.trProgress(doneCount, total)}
+            >
+              <span style={{ width: `${pct}%` }} />
+            </div>
+            <p className="ls-progress-label">
+              <span>{t.trProgress(doneCount, total)}</span>
+              <span>{pct}%</span>
+            </p>
+            {training.description && (
+              <details className="ls-about">
+                <summary>{t.trAbout} <ChevronDown size={15} aria-hidden /></summary>
+                <p>{training.description}</p>
+              </details>
+            )}
           </div>
-        )}
+
+          {total > 0 && (
+            <nav className="ls-list-card" aria-labelledby="ls-list-h">
+              <h2 id="ls-list-h" className="ls-list-title">{t.trContents}</h2>
+              <ol className="ls-list">
+                {lessons.map((l, i) => {
+                  const done = completedIds.has(l.id);
+                  const current = l.id === currentId;
+                  return (
+                    <li key={l.id}>
+                      <button
+                        type="button"
+                        className={`ls-item${current ? " is-current" : ""}${done ? " is-done" : ""}`}
+                        aria-current={current ? "step" : undefined}
+                        onClick={() => openLesson(l.id)}
+                      >
+                        <span className="ls-item-mark" aria-hidden>
+                          {done ? <Check size={13} strokeWidth={3} /> : i + 1}
+                        </span>
+                        <span className="ls-item-text">
+                          <span className="ls-item-title">{l.title}</span>
+                          {(l.duration || done) && (
+                            <span className="ls-item-dur">
+                              {[l.duration, done ? t.trDoneLabel : null].filter(Boolean).join(" · ")}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
+          )}
+        </aside>
       </div>
     </div>
   );
