@@ -86,7 +86,7 @@ export default function MyTrainingsTab({
               <Link key={tr.id} href={`/dashboard/training/${tr.id}`} className="dash-card">
                 <div className="dash-card-thumb">
                   {tr.thumbnail_url
-                    ? <img src={tr.thumbnail_url} alt={tr.title} />
+                    ? <img src={tr.thumbnail_url} alt={tr.title} loading="lazy" decoding="async" />
                     : <BookOpen size={40} className="dash-card-placeholder" />}
                 </div>
                 <div className="dash-card-body">

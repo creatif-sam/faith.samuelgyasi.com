@@ -144,7 +144,7 @@ export const lessonStyles = `
   background: var(--ls-surf); border: 1px solid var(--ls-border); border-radius: 16px;
 }
 .ls-course { padding: 18px 18px 16px; }
-.ls-cat { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: var(--ls-accent); margin-bottom: 6px; }
+.ls-cat { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: var(--ls-accent); margin-bottom: 6px; }
 .ls-course-title { font-size: 17px; font-weight: 700; line-height: 1.3; color: var(--ls-text); margin-bottom: 14px; }
 .ls-meter { height: 6px; border-radius: 999px; background: var(--ls-soft); overflow: hidden; }
 .ls-light .ls-meter { background: #e2e8f0; }
@@ -224,4 +224,6 @@ export const lessonStyles = `
   .ls-actions-main .ls-btn { flex: 1; }
   .ls-actions > .ls-btn { flex: 1; }
 }
+
+@media (max-width: 768px) { .ls-back { min-height: 40px; } }
 `;

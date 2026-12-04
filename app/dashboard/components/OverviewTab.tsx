@@ -229,7 +229,7 @@ export default function OverviewTab({
                 <div className="dash-card-thumb">
                   {tr.thumbnail_url
                     // eslint-disable-next-line @next/next/no-img-element -- admin-uploaded cover image
-                    ? <img src={tr.thumbnail_url} alt="" />
+                    ? <img src={tr.thumbnail_url} alt="" loading="lazy" decoding="async" />
                     : <BookOpen size={40} className="dash-card-placeholder" aria-hidden />}
                 </div>
                 <div className="dash-card-body">

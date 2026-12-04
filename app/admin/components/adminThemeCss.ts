@@ -569,7 +569,52 @@
 @media (max-width: 767px) {
   .adm-chart-bars { gap: 3px; }
   .adm-chart-col.is-odd:not(.is-today) .adm-chart-label { visibility: hidden; }
-  .adm-chart-label { font-size: 9.5px; overflow: visible; }
+  .adm-chart-label { font-size: 10.5px; overflow: visible; }
+}
+
+
+/* ── Phones: bigger touch targets, no iOS zoom on focus, tables as cards ── */
+@media (max-width: 767px) {
+  .adm-root input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),
+  .adm-root select,
+  .adm-root textarea { font-size: 16px; }
+  .adm-main button, .adm-main select,
+  .adm-root [class*="z-[9000]"] button, .adm-root [class*="z-[9000]"] select { min-height: 40px; min-width: 40px; }
+  .adm-main button, .adm-root [class*="z-[9000]"] button { justify-content: center; }
+  /* older tabs use 7-10px text for chips, badges and small buttons */
+  .adm-main :is([class*="text-[7px]"], [class*="text-[8px]"], [class*="text-[9px]"], [class*="text-[10px]"]),
+  .adm-root [class*="z-[9000]"] :is([class*="text-[7px]"], [class*="text-[8px]"], [class*="text-[9px]"], [class*="text-[10px]"]) {
+    font-size: 12px !important;
+  }
+  .adm-nav-item { padding-top: 11px; padding-bottom: 11px; font-size: 14px; }
+  .adm-nav-heading { font-size: 11px; }
+}
+@media (max-width: 639px) {
+  .adm-main div:has(> table) {
+    border: 0; margin-left: 0; margin-right: 0; padding: 0; overflow: visible; background: transparent; border-radius: 0;
+  }
+  .adm-main table { display: block; min-width: 0; width: 100%; }
+  .adm-main thead { display: none; }
+  .adm-main tbody { display: block; }
+  .adm-main tbody tr {
+    display: block; margin-bottom: 10px; padding: 4px 14px;
+    border: 1px solid var(--adm-border-soft); border-radius: 12px; background: var(--adm-surface);
+  }
+  .adm-main tbody td {
+    display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; align-items: start;
+    padding: 10px 0; border: 0; border-bottom: 1px solid var(--adm-border-soft);
+    background: transparent; white-space: normal; overflow-wrap: anywhere; text-align: left;
+  }
+  .adm-main tbody td:last-child { border-bottom: 0; }
+  .adm-main tbody td a { max-width: 100%; word-break: break-all; }
+  .adm-main tbody td::before {
+    content: attr(data-label); font-size: 11px; font-weight: 600; letter-spacing: .04em;
+    text-transform: uppercase; color: var(--adm-text-faint); padding-top: 3px;
+  }
+  .adm-main tbody td[data-label=""], .adm-main tbody td[colspan], .adm-main tbody td:first-child { grid-template-columns: minmax(0, 1fr); }
+  .adm-main tbody td[data-label=""]::before, .adm-main tbody td[colspan]::before, .adm-main tbody td:first-child::before { display: none; }
+  .adm-main tbody td:first-child { padding-top: 12px; font-weight: 600; color: var(--adm-text); }
+  .adm-main tbody tr:has(> td[colspan]:only-child) { border: 0; background: transparent; }
 }
 
 /* ── Light mode: older tabs written with dark-only Tailwind classes ── */

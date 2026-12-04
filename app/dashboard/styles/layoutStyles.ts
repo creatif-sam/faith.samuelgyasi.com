@@ -79,7 +79,7 @@ export const layoutStyles = `
 .dash-nav-item .dash-nav-badge {
   margin-left: auto;
   background: var(--d-gold); color: #fff;
-  font-size: 10px; font-weight: 700;
+  font-size: 11px; font-weight: 700;
   border-radius: 999px; padding: 1px 7px;
   min-width: 20px; text-align: center;
 }
@@ -181,7 +181,7 @@ export const layoutStyles = `
 .dash-notif-badge {
   position: absolute; top: -4px; right: -4px;
   min-width: 17px; height: 17px; border-radius: 999px;
-  background: #e5484d; color: #fff; font-size: 9.5px; font-weight: 700;
+  background: #e5484d; color: #fff; font-size: 10px; font-weight: 700;
   display: inline-flex; align-items: center; justify-content: center; padding: 0 4px;
   border: 2px solid var(--d-page);
 }
@@ -354,14 +354,14 @@ export const layoutStyles = `
   position: absolute; top: 10px; right: 10px;
   display: inline-flex; align-items: center; gap: 4px;
   background: rgba(10,10,10,.72); backdrop-filter: blur(4px);
-  color: #4ade80; font-size: 10px; font-weight: 600;
+  color: #4ade80; font-size: 11px; font-weight: 600;
   padding: 4px 9px; border-radius: 999px;
   font-family: var(--font-poppins), sans-serif;
 }
 .dash-card-body { padding: 18px 20px; flex: 1; display: flex; flex-direction: column; gap: 7px; }
 .dash-card-cat {
   font-family: var(--font-poppins), sans-serif;
-  font-size: 9px; letter-spacing: .25em; text-transform: uppercase;
+  font-size: 11px; letter-spacing: .25em; text-transform: uppercase;
   background: linear-gradient(90deg,#546cfa,#546cfa);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
 }
@@ -369,7 +369,7 @@ export const layoutStyles = `
 .dash-card-desc { font-size: 12px; color: var(--d-muted); line-height: 1.6; font-weight: 300; }
 .dash-card-meta {
   font-family: var(--font-poppins), sans-serif;
-  font-size: 9px; letter-spacing: .1em; text-transform: uppercase;
+  font-size: 11px; letter-spacing: .1em; text-transform: uppercase;
   color: var(--d-muted);
   display: flex; gap: 12px;
   border-top: 1px solid var(--d-border); padding-top: 10px; margin-top: 4px;

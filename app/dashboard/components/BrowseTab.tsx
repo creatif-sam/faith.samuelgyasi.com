@@ -41,7 +41,7 @@ export default function BrowseTab({
             <div key={tr.id} className="dash-card" style={{ cursor: "default" }}>
               <div className="dash-card-thumb">
                 {tr.thumbnail_url
-                  ? <img src={tr.thumbnail_url} alt={tr.title} />
+                  ? <img src={tr.thumbnail_url} alt={tr.title} loading="lazy" decoding="async" />
                   : <BookOpen size={40} className="dash-card-placeholder" />}
               </div>
               <div className="dash-card-body">

@@ -110,7 +110,7 @@ export default function BlogsTab({ posts, readPostIds, userId, t, onMarkRead }: 
               <div key={post.id} className="dash-card" style={{ cursor: "pointer" }} onClick={() => openPost(post)}>
                 <div className="dash-card-thumb">
                   {post.featured_image_url
-                    ? <img src={post.featured_image_url} alt={title} />
+                    ? <img src={post.featured_image_url} alt={title} loading="lazy" decoding="async" />
                     : <BookOpen size={40} className="dash-card-placeholder" />}
                   {isRead && (
                     <span className="dash-blog-read-badge">

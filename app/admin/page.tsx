@@ -1,7 +1,9 @@
 "use client";
 export const dynamic = "force-dynamic";
 
+import { useRef } from "react";
 import { cn } from "@/lib/utils";
+import { useStackedTables } from "./components/useStackedTables";
 import { adminThemeCss } from "./components/adminThemeCss";
 import { useAdminPage } from "./components/useAdminPage";
 import AdminSidebar from "./components/AdminSidebar";
@@ -11,6 +13,8 @@ import AdminModals from "./components/AdminModals";
 
 export default function AdminPage() {
   const state = useAdminPage();
+  const mainRef = useRef<HTMLElement>(null);
+  useStackedTables(mainRef);
 
   return (
     <div className={cn("adm-root h-screen overflow-hidden flex font-poppins", state.theme === "light" ? "adm-light" : "adm-dark")}>
@@ -36,7 +40,7 @@ export default function AdminPage() {
           onGo={state.go} onLogout={state.handleLogout}
         />
 
-        <main className="adm-main flex-1 overflow-y-auto px-4 pt-6 pb-10 md:px-10 md:pt-8 md:pb-12">
+        <main ref={mainRef} className="adm-main flex-1 overflow-y-auto px-4 pt-6 pb-10 md:px-10 md:pt-8 md:pb-12">
           {state.loading ? (
             <div className="flex gap-2.5 justify-center py-[140px]">
               {[0, 200, 400].map((delay) => (
