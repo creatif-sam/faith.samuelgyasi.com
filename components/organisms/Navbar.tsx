@@ -4,18 +4,19 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { User } from "lucide-react";
 import { ThemeMenu } from "@/components/theme-switcher";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { AccountLinks, AccountMenu, useAccount } from "@/components/account-menu";
 import { useLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/i18n/locale";
 import { navTranslations as t } from "@/lib/i18n/nav";
 
-export function Navbar() {
+export function Navbar({ signedInHint = false }: { signedInHint?: boolean }) {
   const [open, setOpen]         = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pathname                = usePathname();
   const { lang }                = useLang();
+  const account                 = useAccount(signedInHint);
 
   const navLinks = [
     { path: "/faith-analyzer", label: t.analyzer[lang]  },
@@ -72,15 +73,9 @@ export function Navbar() {
 
           <ThemeMenu />
 
-          {/* Keep this visible on desktop, hidden on mobile navbar */}
-          <Link
-            href="/auth/login"
-            className="nav-login-btn hidden md:flex"
-            aria-label="Sign in"
-            title={lang === "en" ? "Sign in" : "Se connecter"}
-          >
-            <User size={15} />
-          </Link>
+          <div className="nav-account">
+            <AccountMenu {...account} />
+          </div>
         </div>
 
         {/* Hamburger */}
@@ -109,10 +104,10 @@ export function Navbar() {
                 <Link href={l.href} onClick={close}>{l.label}</Link>
               </li>
             ))}
-            {/* Login button removed from here (the list) to keep it off the mobile menu */}
           </ul>
 
           <div className="nd-bottom">
+            <AccountLinks {...account} onNavigate={close} />
             <div className="nd-controls">
               <LanguageSwitcher variant="full" onSwitch={close} />
             </div>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { Playfair_Display, Ubuntu } from "next/font/google";
 import "./globals.css";
 import { SiteToaster } from "@/components/organisms/SiteToaster";
@@ -148,6 +148,9 @@ export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const lang = resolveLocale((await headers()).get("x-locale"));
+  // Cheap hint (no network call) so the header can reserve space for the
+  // account button instead of flashing "Sign in" for signed-in visitors.
+  const signedInHint = (await cookies()).getAll().some((c) => /^sb-.+-auth-token(\.\d+)?$/.test(c.name));
 
   return (
     <html lang={lang} suppressHydrationWarning>
@@ -163,7 +166,7 @@ export default async function RootLayout({
         <Providers initialLang={lang}>
           <Analytics />
           <AnnouncementBar />
-          <NavWrapper />
+          <NavWrapper signedInHint={signedInHint} />
           {children}
           <FeedbackWidget />
           <CookieBanner />
