@@ -31,7 +31,7 @@ export default function FeaturedPost({ post, lang, showDates, getTitle, getExcer
             alt={getTitle(post)}
             fill
             sizes="(max-width: 900px) 100vw, 900px"
-            className="fb-featured-cover-img"
+            className={`fb-featured-cover-img${img.isYoutube ? "" : " fb-cover-top"}`}
             priority
             unoptimized={!isOptimizableImage(img.url)}
             onError={() => { if (hd && !failedHd) setFailedHd(true); }}
@@ -45,8 +45,10 @@ export default function FeaturedPost({ post, lang, showDates, getTitle, getExcer
           </div>
         )}
       </div>
-      <div className="fb-featured-tag">{getCategoryLabel(post.category, lang)}</div>
-      {seriesName && <div className="fb-series-badge"><Folder size={10} />{seriesName}</div>}
+      <div className="fb-kicker">
+        <span className="fb-featured-tag">{getCategoryLabel(post.category, lang)}</span>
+        {seriesName && <span className="fb-series-badge"><Folder size={12} aria-hidden />{seriesName}</span>}
+      </div>
       <h2 className="fb-featured-title">{getTitle(post)}</h2>
       {getExcerpt(post) && <p className="fb-featured-excerpt">{getExcerpt(post)}</p>}
       <div className="fb-meta">
@@ -57,7 +59,7 @@ export default function FeaturedPost({ post, lang, showDates, getTitle, getExcer
                 day: "numeric", month: "long", year: "numeric",
               })}
             </span>
-            <span>.</span>
+            <span aria-hidden>·</span>
           </>
         )}
         <span>{post.read_time_minutes} min {lang === "fr" ? "de lecture" : "read"}</span>

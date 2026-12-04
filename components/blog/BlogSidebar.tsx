@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { Tags, Clock, BookOpen, Hash } from "lucide-react";
+import { Tags, Clock, BookOpen } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/i18n/locale";
 import type { DbPost } from "@/app/blog/blogHelpers";
@@ -15,6 +15,8 @@ interface BlogSidebarProps {
   activeCategory: string;
   onSelectCategory: (cat: string) => void;
   recentPosts: DbPost[];
+  /** The category list is only worth showing when there's more than one category. */
+  showCategories?: boolean;
 }
 
 export function BlogSidebar({
@@ -24,16 +26,20 @@ export function BlogSidebar({
   activeCategory,
   onSelectCategory,
   recentPosts,
+  showCategories = categoryValues.length > 1,
 }: BlogSidebarProps) {
   const { lang } = useLang();
   const getTitle = (p: DbPost) => (lang === "fr" && p.title_fr ? p.title_fr : p.title);
   const fmt = (d: string) =>
     new Date(d).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short", year: "numeric" });
 
+  if (!showCategories && recentPosts.length === 0) return null;
+
   return (
     <aside className="blog-sidebar">
-      {/* ── CATEGORIES WIDGET ── */}
-      <div className="bsw">
+      {/* ── CATEGORIES WIDGET (phones get a row of buttons above the list instead) ── */}
+      {showCategories && (
+      <div className="bsw bsw--cats">
         <div className="bsw-header">
           <Tags size={17} />
           <h3>{lang === "fr" ? "Catégories" : "Categories"}</h3>
@@ -61,6 +67,7 @@ export function BlogSidebar({
           ))}
         </ul>
       </div>
+      )}
 
       {/* ── RECENT POSTS WIDGET ── */}
       {recentPosts.length > 0 && (
@@ -91,27 +98,6 @@ export function BlogSidebar({
               );
             })}
           </ul>
-        </div>
-      )}
-
-      {/* ── POPULAR TOPICS WIDGET ── */}
-      {categoryValues.length > 0 && (
-        <div className="bsw">
-          <div className="bsw-header">
-            <Hash size={17} />
-            <h3>{lang === "fr" ? "Sujets Populaires" : "Popular Topics"}</h3>
-          </div>
-          <div className="bsw-tags">
-            {categoryValues.map((cat) => (
-              <button
-                key={cat}
-                className={`bsw-tag${activeCategory === cat ? " active" : ""}`}
-                onClick={() => onSelectCategory(activeCategory === cat ? "all" : cat)}
-              >
-                {getCategoryLabel(cat, lang)}
-              </button>
-            ))}
-          </div>
         </div>
       )}
 

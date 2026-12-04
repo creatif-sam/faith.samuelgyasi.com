@@ -24,7 +24,7 @@ export default function PostCard({ post, lang, showDates, getTitle, getExcerpt, 
             alt={getTitle(post)}
             fill
             sizes="(max-width: 900px) 100vw, 33vw"
-            className="fb-card-cover-img"
+            className={`fb-card-cover-img${img.isYoutube ? "" : " fb-cover-top"}`}
             unoptimized={!isOptimizableImage(img.url)}
           />
         ) : (
@@ -36,8 +36,10 @@ export default function PostCard({ post, lang, showDates, getTitle, getExcerpt, 
           </div>
         )}
       </div>
-      <div className="fb-card-tag">{getCategoryLabel(post.category, lang)}</div>
-      {seriesName && <div className="fb-series-badge"><Folder size={10} />{seriesName}</div>}
+      <div className="fb-kicker">
+        <span className="fb-card-tag">{getCategoryLabel(post.category, lang)}</span>
+        {seriesName && <span className="fb-series-badge"><Folder size={12} aria-hidden />{seriesName}</span>}
+      </div>
       <h3 className="fb-card-title">{getTitle(post)}</h3>
       {getExcerpt(post) && <p className="fb-card-excerpt">{getExcerpt(post)}</p>}
       <div className="fb-meta">
@@ -48,7 +50,7 @@ export default function PostCard({ post, lang, showDates, getTitle, getExcerpt, 
                 day: "numeric", month: "long", year: "numeric",
               })}
             </span>
-            <span>.</span>
+            <span aria-hidden>·</span>
           </>
         )}
         <span>{post.read_time_minutes} min</span>

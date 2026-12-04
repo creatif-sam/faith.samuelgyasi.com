@@ -1,5 +1,6 @@
 "use client";
 import { blogStyles } from "./blogStyles";
+import { blogRefreshStyles } from "./blogRefreshStyles";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -13,7 +14,7 @@ import { BlogSidebar } from "@/components/blog/BlogSidebar";
 import { Suspense } from "react";
 import { BlogRequestModal } from "@/components/organisms/BlogRequestModal";
 import type { DbPost, BlogSeries } from "./blogHelpers";
-import { CATEGORY_LABELS } from "./blogHelpers";
+import { CATEGORY_LABELS, getCategoryLabel } from "./blogHelpers";
 import FeaturedPost from "./components/FeaturedPost";
 import PostCard from "./components/PostCard";
 import { BlogListSkeleton } from "./components/BlogSkeleton";
@@ -141,9 +142,10 @@ function BlogContent({ initialPosts, initialSeriesList }: BlogContentProps) {
     return [...known, ...unknown];
   }, [categoryCounts]);
 
-  // Sitewide latest 5 posts for the sidebar widget — independent of the
-  // active category/series filter, like a WordPress "Recent Posts" widget.
-  const recentPosts = useMemo(() => posts.slice(0, 5), [posts]);
+  // Sitewide latest 5 posts for the sidebar widget. Only worth showing once
+  // there are more posts than the first page holds (featured + one page).
+  const recentPosts = useMemo(() => (posts.length > perPage + 1 ? posts.slice(0, 5) : []), [posts]);
+  const showCategories = categoryValues.length > 1;
 
   function setCategory(cat: string) {
     updateParams({ category: cat === "all" ? null : cat, page: null });
@@ -155,7 +157,7 @@ function BlogContent({ initialPosts, initialSeriesList }: BlogContentProps) {
 
   return (
     <div className="fdp" style={{ minHeight: "100vh" }}>
-      <style>{blogStyles}</style>
+      <style>{blogStyles + blogRefreshStyles}</style>
       <div className="fb-container">
         <Breadcrumbs items={[
           { label: lang === "fr" ? "Accueil" : "Home", href: localizedHref(lang, "/") },
@@ -220,15 +222,24 @@ function BlogContent({ initialPosts, initialSeriesList }: BlogContentProps) {
         )}
       </div>
       <div className="fb-layout-with-sidebar">
-        <BlogSidebar
-          categoryValues={categoryValues}
-          categoryCounts={categoryCounts}
-          totalCount={posts.length}
-          activeCategory={activeCat}
-          onSelectCategory={setCategory}
-          recentPosts={recentPosts}
-        />
         <div className="fb-main-content">
+          {/* Phones: categories as a row of buttons above the list */}
+          {showCategories && (
+            <div className="fb-cat-chips" role="group" aria-label={lang === "fr" ? "Catégories" : "Categories"}>
+              {["all", ...categoryValues].map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  className={`fb-cat-chip${activeCat === cat ? " is-active" : ""}`}
+                  aria-pressed={activeCat === cat}
+                  onClick={() => setCategory(cat)}
+                >
+                  {cat === "all" ? (lang === "fr" ? "Tout" : "All") : getCategoryLabel(cat, lang)}
+                  <span className="fb-cat-chip-count">{cat === "all" ? posts.length : categoryCounts[cat] ?? 0}</span>
+                </button>
+              ))}
+            </div>
+          )}
           {searchFiltered.length === 0 ? (
             <p className="fb-empty">
               {searchQuery
@@ -237,11 +248,14 @@ function BlogContent({ initialPosts, initialSeriesList }: BlogContentProps) {
             </p>
           ) : (
             <div className="fb-content">
-              {featured && currentPage === 1 && <FeaturedPost post={featured} lang={lang} showDates={showDates} getTitle={getTitle} getExcerpt={getExcerpt} seriesName={currentSeries ? null : getSeriesBadge(featured)} />}
               <div className="fb-toolbar" ref={listTopRef}>
                 <span className="fb-toolbar-count">
-                  {lang === "fr" ? "Affichage de " : "Showing "}<strong>{searchFiltered.length}</strong>{lang === "fr" ? " résultat(s)" : " result(s)"}
+                  <strong>{searchFiltered.length}</strong>{" "}
+                  {searchQuery
+                    ? (lang === "fr" ? (searchFiltered.length > 1 ? "résultats" : "résultat") : (searchFiltered.length === 1 ? "result" : "results"))
+                    : (lang === "fr" ? (searchFiltered.length > 1 ? "articles" : "article") : (searchFiltered.length === 1 ? "post" : "posts"))}
                 </span>
+                {remaining.length > 1 && (
                 <label className="fb-toolbar-sort">
                   {lang === "fr" ? "Trier par" : "Sort by"}
                   <select
@@ -252,7 +266,9 @@ function BlogContent({ initialPosts, initialSeriesList }: BlogContentProps) {
                     <option value="oldest">{lang === "fr" ? "Plus ancien" : "Oldest"}</option>
                   </select>
                 </label>
+                )}
               </div>
+              {featured && currentPage === 1 && <FeaturedPost post={featured} lang={lang} showDates={showDates} getTitle={getTitle} getExcerpt={getExcerpt} seriesName={currentSeries ? null : getSeriesBadge(featured)} />}
               {rest.length > 0 && (
                 <div className="fb-grid">
                   {rest.map((post) => (
@@ -284,7 +300,18 @@ function BlogContent({ initialPosts, initialSeriesList }: BlogContentProps) {
             </div>
           )}
         </div>
-        <SeriesSidebar series={seriesList} posts={posts} loading={false} />
+        <div className="fb-side">
+          <BlogSidebar
+            categoryValues={categoryValues}
+            categoryCounts={categoryCounts}
+            totalCount={posts.length}
+            activeCategory={activeCat}
+            onSelectCategory={setCategory}
+            recentPosts={recentPosts}
+            showCategories={showCategories}
+          />
+          <SeriesSidebar series={seriesList} posts={posts} loading={false} />
+        </div>
       </div>
       <Suspense fallback={null}><SiteFooter /></Suspense>
       {showBlogRequestModal && <BlogRequestModal onClose={() => setShowBlogRequestModal(false)} lang={lang} />}

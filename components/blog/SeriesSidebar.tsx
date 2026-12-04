@@ -45,7 +45,9 @@ export function SeriesSidebar({ series, posts, loading }: SeriesSidebarProps) {
     );
   }
 
-  if (series.length === 0) {
+  // A series with no published posts would only lead to an empty page.
+  const withPosts = series.filter((s) => posts.some((p) => p.series_id === s.id));
+  if (withPosts.length === 0) {
     return null;
   }
 
@@ -57,7 +59,7 @@ export function SeriesSidebar({ series, posts, loading }: SeriesSidebarProps) {
       </div>
       
       <div className="series-list">
-        {series.map((s) => {
+        {withPosts.map((s) => {
           const isExpanded = expandedSeries.has(s.id);
           const seriesPosts = getSeriesPosts(s.id);
           const postCount = seriesPosts.length;
@@ -88,7 +90,7 @@ export function SeriesSidebar({ series, posts, loading }: SeriesSidebarProps) {
                     {getSeriesName(s)}
                   </Link>
                   <div className="series-item-count">
-                    {postCount} {lang === "fr" ? "article" + (postCount > 1 ? "s" : "") : "post" + (postCount > 1 ? "s" : "")}
+                    {postCount} {lang === "fr" ? "article" + (postCount > 1 ? "s" : "") : "post" + (postCount === 1 ? "" : "s")}
                   </div>
                 </div>
               </div>
