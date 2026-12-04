@@ -272,14 +272,6 @@
 .light .vision-statement { color: #1a1816; }
 .light .vision-statement strong { color: #0a0a0a; }
 .light .transformation-title { color: #1a1816; }
-.light .stage-from { color: #6a6058; }
-.light .stage-to {
-  background: linear-gradient(90deg, #546cfa, #3d54e0);
-  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-  animation: none;
-}
-.light .stage-arrow { color: #546cfa; }
-.light .transformation-stage:hover .stage-from { color: #1a1816; }
 
 /* What I Do section in light mode */
 .light .what-i-do-section { background: #ffffff; }
@@ -738,141 +730,127 @@ body {
 
 .vision-statement strong { font-weight: 900; font-style: normal; }
 
-/* Transformation Journey */
-.vision-transformation {
-  margin-top: 80px;
-  text-align: center;
-}
-
+/* Transformation journey: one path in four numbered stages */
+.vision-transformation { margin-top: 88px; text-align: center; }
 .transformation-title {
   font-family: var(--font-playfair), 'Playfair Display', serif;
-  font-size: clamp(24px, 3vw, 36px);
+  font-size: clamp(26px, 3vw, 38px);
   font-weight: 700;
   color: var(--black);
-  margin-bottom: 40px;
-  animation: vision-fade-up 0.8s ease both;
+  margin-bottom: 12px;
 }
-
-.dark .transformation-title {
-  color: #f5f3ef;
+.dark .transformation-title { color: #f5f3ef; }
+.transformation-sub {
+  font-size: 16px;
+  line-height: 1.6;
+  color: #6a6058;
+  max-width: 560px;
+  margin: 0 auto 48px;
 }
+.dark .transformation-sub { color: #a39b8c; }
 
-.transformation-stages {
+.journey {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 1040px;
+  margin: 0 auto;
+  /* each stage mixes from muted grey (start) to full blue (end) */
+  --j-start: #8a8378;
+  --j-end: #546cfa;
+}
+.dark .journey { --j-start: #9a9284; --j-end: #6f84ff; }
+.journey-step {
+  --c: color-mix(in srgb, var(--j-end) var(--t), var(--j-start));
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 32px;
-  max-width: 700px;
-  margin: 0 auto;
+  align-items: center;
+  gap: 16px;
+  padding: 0 14px;
+  opacity: 0;
+  transform: translateY(16px);
+  animation: journey-in .6s ease forwards;
+  animation-delay: calc(var(--i) * .15s + .2s);
 }
-
-.transformation-stage {
-  display: flex;
+/* the line from one stage to the next, ending in an arrowhead */
+.journey-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 21px;
+  left: calc(50% + 32px);
+  right: calc(-50% + 32px);
+  height: 2px;
+  background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--j-end) 70%, transparent));
+}
+.journey-step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 17px;
+  right: calc(-50% + 33px);
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid var(--j-end);
+  border-right: 2px solid var(--j-end);
+  transform: rotate(45deg);
+  opacity: .8;
+}
+.journey-num {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 20px;
-  opacity: 0;
-  transform: translateX(-30px);
-  animation: stage-slide-in 0.7s ease forwards;
-  animation-delay: calc(var(--stage-index) * 0.2s + 0.3s);
-}
-
-@keyframes vision-fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes stage-slide-in {
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-.stage-from,
-.stage-to {
   font-family: var(--font-poppins), 'Ubuntu', sans-serif;
-  font-size: clamp(18px, 2.5vw, 28px);
-  font-weight: 600;
-  transition: all 0.3s ease;
-}
-
-.stage-from {
-  color: #b0a99a;
-  position: relative;
-}
-
-.dark .stage-from {
-  color: #8a8378;
-}
-
-.stage-to {
-  background: linear-gradient(90deg, #546cfa, #546cfa);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  font-size: 16px;
   font-weight: 700;
-  animation: glow-pulse 2s ease-in-out infinite;
+  color: var(--c);
+  border: 2px solid var(--c);
+  background: color-mix(in srgb, var(--c) 10%, transparent);
+}
+.journey-step:last-child .journey-num {
+  background: var(--j-end);
+  border-color: var(--j-end);
+  color: #fff;
+  box-shadow: 0 0 0 6px rgba(84,108,250,.15);
+}
+.journey-text { display: flex; flex-direction: column; gap: 6px; }
+.journey-word {
+  font-family: var(--font-poppins), 'Ubuntu', sans-serif;
+  font-size: clamp(20px, 2.2vw, 26px);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--c);
+}
+.journey-meaning {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: #6a6058;
+  max-width: 220px;
+  margin: 0 auto;
+}
+.dark .journey-meaning { color: #a39b8c; }
+
+@keyframes journey-in { to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .journey-step { animation: none; opacity: 1; transform: none; }
 }
 
-@keyframes glow-pulse {
-  0%, 100% {
-    filter: brightness(1);
+/* Phones: the path runs downwards, number on the left */
+@media (max-width: 760px) {
+  .vision-transformation { margin-top: 64px; }
+  .transformation-sub { margin-bottom: 32px; }
+  .journey { grid-template-columns: 1fr; max-width: 420px; gap: 28px; text-align: left; }
+  .journey-step { flex-direction: row; align-items: flex-start; padding: 0; gap: 18px; }
+  .journey-step:not(:last-child)::after {
+    top: 52px; bottom: -22px; left: 21px; right: auto; width: 2px; height: auto;
+    background: linear-gradient(180deg, var(--c), color-mix(in srgb, var(--j-end) 70%, transparent));
   }
-  50% {
-    filter: brightness(1.2);
-  }
-}
-
-.stage-arrow {
-  color: var(--gold);
-  animation: arrow-bounce 1.5s ease-in-out infinite;
-}
-
-.dark .stage-arrow {
-  color: #546cfa;
-}
-
-@keyframes arrow-bounce {
-  0%, 100% {
-    transform: translateX(0);
-  }
-  50% {
-    transform: translateX(5px);
-  }
-}
-
-.transformation-stage:hover .stage-from {
-  color: #3a3530;
-}
-
-.dark .transformation-stage:hover .stage-from {
-  color: #b0a99a;
-}
-
-.transformation-stage:hover .stage-arrow {
-  color: #546cfa;
-  transform: scale(1.1);
-}
-
-@media (max-width: 768px) {
-  .transformation-stages {
-    gap: 24px;
-  }
-
-  .transformation-stage {
-    gap: 12px;
-  }
-
-  .stage-arrow {
-    width: 30px;
-    height: 12px;
-  }
+  .journey-step:not(:last-child)::before { display: none; }
+  .journey-text { padding-top: 7px; }
+  .journey-meaning { margin: 0; max-width: none; }
 }
 
 /* â”€â”€ CONNECT â”€â”€ */

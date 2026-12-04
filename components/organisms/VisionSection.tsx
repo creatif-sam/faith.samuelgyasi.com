@@ -23,20 +23,25 @@ export function VisionSection() {
             {t.statement.line5[lang]}
           </p>
 
-          {/* Transformation Journey */}
+          {/* Transformation journey: one path, four stages */}
           <div className="vision-transformation">
             <h3 className="transformation-title">{t.transformation.title[lang]}</h3>
-            <div className="transformation-stages">
-              {t.transformation.stages.map((stage: any, index: number) => (
-                <div key={index} className="transformation-stage" style={{ "--stage-index": index } as React.CSSProperties}>
-                  <span className="stage-from">{stage.from[lang]}</span>
-                  <svg className="stage-arrow" width="40" height="16" viewBox="0 0 40 16" fill="none">
-                    <path d="M0 8H38M38 8L30 1M38 8L30 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                  <span className="stage-to">{stage.to[lang]}</span>
-                </div>
+            <p className="transformation-sub">{t.transformation.sub[lang]}</p>
+            <ol className="journey">
+              {t.transformation.steps.map((step, i) => (
+                <li
+                  key={step.word.en}
+                  className="journey-step"
+                  style={{ "--i": i, "--t": `${Math.round((i / (t.transformation.steps.length - 1)) * 100)}%` } as React.CSSProperties}
+                >
+                  <span className="journey-num" aria-hidden="true">{i + 1}</span>
+                  <span className="journey-text">
+                    <span className="journey-word">{step.word[lang]}</span>
+                    <span className="journey-meaning">{step.meaning[lang]}</span>
+                  </span>
+                </li>
               ))}
-            </div>
+            </ol>
           </div>
         </ScrollReveal>
       </div>

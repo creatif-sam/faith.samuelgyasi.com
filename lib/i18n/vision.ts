@@ -1,5 +1,4 @@
 // lib/i18n/vision.ts — Vision section bilingual content
-import type { Lang } from "./types";
 
 export const visionTranslations = {
   label: {
@@ -33,23 +32,33 @@ export const visionTranslations = {
     },
   },
   transformation: {
+    // One journey in four stages. Each stage has a short line saying what it
+    // means, so the words aren't left for the reader to decode.
     title: {
-      en: "Transforming the",
-      fr: "Transformer les",
+      en: "The journey I walk with people",
+      fr: "Le chemin que je parcours avec chacun",
     },
-    stages: [
+    sub: {
+      en: "Four stages of one journey: from lost and weary to raising up others.",
+      fr: "Quatre étapes d'un même chemin : de l'égarement jusqu'à relever les autres.",
+    },
+    steps: [
       {
-        from: { en: "Frustrated", fr: "Égarés" },
-        to: { en: "Followers", fr: "Engagés" },
+        word: { en: "Frustrated", fr: "Égarés" },
+        meaning: { en: "Weary or searching, not yet anchored in God.", fr: "Las ou en recherche, pas encore ancrés en Dieu." },
       },
       {
-        from: { en: "Followers", fr: "Engagés" },
-        to: { en: "Fathers", fr: "Établis" },
+        word: { en: "Followers", fr: "Engagés" },
+        meaning: { en: "Choosing to follow Christ, day after day.", fr: "Ils choisissent de suivre le Christ, jour après jour." },
       },
       {
-        from: { en: "Fathers", fr: "Établis" },
-        to: { en: "Figures", fr: "Élevés" },
+        word: { en: "Fathers", fr: "Établis" },
+        meaning: { en: "Rooted and mature, caring for others.", fr: "Enracinés et mûrs, ils prennent soin des autres." },
+      },
+      {
+        word: { en: "Figures", fr: "Élevés" },
+        meaning: { en: "Raised up to lead and shape their world.", fr: "Élevés pour conduire et marquer leur monde." },
       },
     ],
   },
-} satisfies Record<string, any>;
+} as const;
