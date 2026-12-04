@@ -2248,3 +2248,63 @@ body {
   .ts-form-cancel, .ts-form-submit { width: 100%; }
 }
 
+
+
+/* ── Resources dropdown in the nav (components/organisms/Navbar.tsx) ── */
+.nav-has-menu { position: relative; display: flex; align-items: center; gap: 2px; }
+.nav-menu-toggle {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px;
+  background: none; color: inherit; cursor: pointer; color: #1a1a1a;
+  transition: background .2s, color .2s;
+}
+.dark .nav-menu-toggle { color: #f5f3ef; }
+.nav-menu-toggle:hover { background: rgba(0,0,0,.06); }
+.dark .nav-menu-toggle:hover { background: rgba(255,255,255,.08); }
+.nav-menu-toggle:focus-visible { outline: 2px solid #546cfa; outline-offset: 2px; }
+.nav-menu-toggle svg { transition: transform .2s; }
+.nav-has-menu.is-open .nav-menu-toggle svg { transform: rotate(180deg); }
+
+/* padding-top bridges the gap between the link and the panel for the pointer */
+.nav-menu {
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+  padding-top: 14px; z-index: 10;
+}
+.nav-menu[hidden] { display: none; }
+.nav-menu > ul {
+  list-style: none; margin: 0; width: 320px; padding: 8px;
+  background: #fff; border: 1px solid rgba(0,0,0,.08); border-radius: 12px;
+  box-shadow: 0 16px 40px rgba(0,0,0,.12);
+  animation: nav-menu-in .16s ease;
+}
+.dark .nav-menu > ul { background: #141311; border-color: rgba(255,255,255,.1); box-shadow: 0 16px 40px rgba(0,0,0,.5); }
+@keyframes nav-menu-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .nav-menu > ul { animation: none; } }
+
+.nav-modern-links .nav-menu-item {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px;
+  color: #1a1a1a; text-decoration: none;
+}
+.dark .nav-modern-links .nav-menu-item { color: #f5f3ef; }
+.nav-modern-links .nav-menu-item:hover, .nav-modern-links .nav-menu-item:focus-visible { background: rgba(84,108,250,.08); color: #1a1a1a; outline: none; }
+.dark .nav-modern-links .nav-menu-item:hover, .dark .nav-modern-links .nav-menu-item:focus-visible { background: rgba(123,143,252,.12); color: #f5f3ef; }
+.nav-modern-links .nav-menu-item:focus-visible { box-shadow: inset 0 0 0 2px #546cfa; }
+.nav-menu-icon {
+  width: 36px; height: 36px; border-radius: 50%; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(84,108,250,.1); color: #546cfa;
+}
+.dark .nav-menu-icon { background: rgba(123,143,252,.14); color: #8b9cff; }
+.nav-menu-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.nav-menu-label { font-size: 14px; font-weight: 600; }
+.nav-menu-hint { font-size: 12.5px; font-weight: 400; opacity: .65; }
+.nav-menu-item.is-current .nav-menu-label { color: #546cfa; }
+.dark .nav-menu-item.is-current .nav-menu-label { color: #8b9cff; }
+
+/* Phone menu: the resources pages, indented under Resources */
+.nd-sublinks { list-style: none; margin: 4px 0 10px; padding-left: 16px; border-left: 2px solid rgba(84,108,250,.35); }
+.nd-links .nd-sublinks li { opacity: 1; transform: none; transition: none; }
+.nd-links .nd-sublinks a {
+  font-family: var(--font-poppins), 'Poppins', sans-serif;
+  font-size: 16px; font-weight: 500; padding: 8px 0; border-bottom: 0;
+}
