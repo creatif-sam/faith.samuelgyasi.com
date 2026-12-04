@@ -1,15 +1,25 @@
 "use client";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { GraduationCap, BookOpen, Flame, Newspaper, User, Search, Bell, Sun, Moon, Globe, LayoutDashboard, LogOut, Sparkles } from "lucide-react";
+import { useTheme } from "next-themes";
+import {
+  ArrowLeft, Bell, BookOpen, Flame, GraduationCap, LayoutDashboard, LogOut, Newspaper, Sparkles, User,
+} from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { useLang } from "@/lib/i18n";
+import { localizedHref } from "@/lib/i18n/locale";
+import { ThemeMenu } from "@/components/theme-switcher";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { translations } from "./translations";
 import type { DashTab, Training, EnrollmentWithProgress, SpiritualHabit, HabitLog, TrainingLesson, DashNotification, BlogPostSummary, MentorMessage, JournalEntry, PersonalGoal } from "./types";
 import { layoutStyles } from "./styles/layoutStyles";
 import { tabStyles } from "./styles/tabStyles";
+import { bestCurrentStreak, dayKey, daysAgoKey } from "./habits";
+import { useHabitToggle } from "./useHabitToggle";
 import DashSidebar from "./components/DashSidebar";
 import OverviewTab from "./components/OverviewTab";
 import MyTrainingsTab from "./components/MyTrainingsTab";
@@ -68,7 +78,7 @@ function buildNotifications({
     .map((tr) => ({
       id: `training:${tr.id}`,
       kind: "training",
-      title: "New training available",
+      title: "", // translated when shown
       body: tr.title,
       created_at: tr.created_at,
       read: readKeys.has(`training:${tr.id}`),
@@ -80,21 +90,21 @@ function buildNotifications({
     .map((l) => ({
       id: `lesson:${l.id}`,
       kind: "lesson",
-      title: "New lesson added",
+      title: "", // translated when shown
       body: l.title,
       created_at: l.created_at,
       read: readKeys.has(`lesson:${l.id}`),
     }));
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = dayKey();
   const loggedToday = new Set(habitLogs.filter((l) => l.logged_date === today).map((l) => l.habit_id));
   const habitReminder: DashNotification[] =
     habits.length > 0 && habits.some((h) => !loggedToday.has(h.id))
       ? [{
           id: `habit:${today}`,
           kind: "habit",
-          title: "Log today's habit",
-          body: "You haven't logged a spiritual habit today — keep the streak going.",
+          title: "", // translated when shown
+          body: null,
           created_at: new Date().toISOString(),
           read: true, // a standing nudge, not counted toward the unread badge
         }]
@@ -105,28 +115,55 @@ function buildNotifications({
   );
 }
 
+/** Closes a pop-up on outside click or Escape (returning focus to its button). */
+function usePopover(open: boolean, setOpen: (v: boolean) => void) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open, setOpen]);
+  return { rootRef, buttonRef };
+}
+
 export default function DashboardPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { lang, toggleLang } = useLang();
   const t = translations[lang];
+  const siteHref = localizedHref(lang, "/");
+  // The dashboard follows the site-wide theme (Light / Dark / Auto).
+  const { resolvedTheme, setTheme: setSiteTheme } = useTheme();
+  const theme: "dark" | "light" = resolvedTheme === "light" ? "light" : "dark";
   const [user, setUser] = useState<SupabaseUser | null>(null);
   const [trainings, setTrainings] = useState<Training[]>([]);
   const [enrollments, setEnrollments] = useState<EnrollmentWithProgress[]>([]);
   const [loading, setLoading] = useState(true);
   const [enrollingId, setEnrollingId] = useState<string | null>(null);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [activeTab, setActiveTab] = useState<DashTab>(() => {
     const tab = searchParams.get("tab") as DashTab;
     const valid: DashTab[] = ["overview", "my-trainings", "browse", "habits", "growth", "blogs", "profile"];
     return valid.includes(tab) ? tab : "overview";
   });
-  const [navOpen, setNavOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [profileName, setProfileName] = useState("");
   const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
-  const [overviewHabits, setOverviewHabits] = useState<SpiritualHabit[]>([]);
-  const [overviewHabitLogs, setOverviewHabitLogs] = useState<HabitLog[]>([]);
+  const [habits, setHabits] = useState<SpiritualHabit[]>([]);
+  const [habitLogs, setHabitLogs] = useState<HabitLog[]>([]);
   const [blogPosts, setBlogPosts] = useState<BlogPostSummary[]>([]);
   const [readPostIds, setReadPostIds] = useState<Set<string>>(new Set());
   const [notifications, setNotifications] = useState<DashNotification[]>([]);
@@ -134,35 +171,26 @@ export default function DashboardPage() {
   const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([]);
   const [personalGoals, setPersonalGoals] = useState<PersonalGoal[]>([]);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const db = createClient();
-
-  useEffect(() => {
-    const saved = window.localStorage.getItem("sg-dashboard-theme");
-    if (saved === "light" || saved === "dark") setTheme(saved as "dark" | "light");
-  }, []);
-
-  useEffect(() => {
-    window.localStorage.setItem("sg-dashboard-theme", theme);
-  }, [theme]);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const notifPop = usePopover(notifOpen, setNotifOpen);
+  const accountPop = usePopover(accountOpen, setAccountOpen);
+  const [db] = useState(() => createClient());
 
   const load = useCallback(async () => {
     const { data: { session } } = await db.auth.getSession();
     if (!session) return; // layout handles redirect
     setUser(session.user);
 
-    // Everything here only needs session.user.id — none of it depends on
-    // another query's result, so it all fires in one round trip instead of
-    // three sequential batches. Only `training_lessons` below has a real
-    // dependency (it needs the enrolled training IDs from this batch first).
+    // Everything here only needs session.user.id, so it all fires in one
+    // round trip. Only `training_lessons` below needs a result from this batch.
     const [tRes, eRes, progressRes, profileData, habitsRes, logsRes, notifRes, blogReadsRes, blogPostsRes, journalRes, goalsRes] = await Promise.all([
       db.from("trainings").select("*").eq("published", true).order("sort_order", { ascending: true }),
       db.from("training_enrollments").select("training_id,enrolled_at").eq("user_id", session.user.id),
       db.from("lesson_progress").select("lesson_id").eq("user_id", session.user.id).eq("completed", true),
-      db.from("profiles").select("full_name,avatar_url").eq("id", session.user.id).single(),
+      db.from("profiles").select("full_name,avatar_url").eq("id", session.user.id).maybeSingle(),
       db.from("spiritual_habits").select("*").eq("user_id", session.user.id).order("created_at", { ascending: true }),
       db.from("habit_logs").select("id,habit_id,logged_date").eq("user_id", session.user.id)
-        .gte("logged_date", new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10)),
+        .gte("logged_date", daysAgoKey(120)),
       db.from("user_notifications").select("id,title,body,read,reply,replied_at,created_at").eq("user_id", session.user.id)
         .order("created_at", { ascending: false }).limit(50),
       db.from("blog_reads").select("blog_post_id").eq("user_id", session.user.id),
@@ -190,9 +218,7 @@ export default function DashboardPage() {
     const withProgress: EnrollmentWithProgress[] = rawEnrollments.map((e) => {
       const training = ts.find((tr) => tr.id === e.training_id);
       if (!training || !training.total_lessons) return { ...e, completedCount: 0 };
-      const trainingLessonIds = allLessons
-        .filter(l => l.training_id === e.training_id)
-        .map(l => l.id);
+      const trainingLessonIds = allLessons.filter(l => l.training_id === e.training_id).map(l => l.id);
       return { ...e, completedCount: trainingLessonIds.filter(id => completedSet.has(id)).length };
     });
 
@@ -205,8 +231,7 @@ export default function DashboardPage() {
       setProfileName(profileData.data.full_name);
     } else {
       // First login after sign-up: profiles has no full_name yet, but the name
-      // entered at sign-up lives in auth user_metadata. Hydrate it once so it
-      // shows up immediately instead of waiting for a manual profile edit.
+      // entered at sign-up lives in auth user_metadata. Save it once.
       const metaName = (session.user.user_metadata?.full_name as string | undefined)?.trim();
       if (metaName) {
         setProfileName(metaName);
@@ -216,8 +241,8 @@ export default function DashboardPage() {
     if (profileData.data?.avatar_url) setProfileAvatarUrl(profileData.data.avatar_url);
     const loadedHabits = (habitsRes.data as SpiritualHabit[]) ?? [];
     const loadedLogs = (logsRes.data as HabitLog[]) ?? [];
-    setOverviewHabits(loadedHabits);
-    setOverviewHabitLogs(loadedLogs);
+    setHabits(loadedHabits);
+    setHabitLogs(loadedLogs);
     setNotifications(buildNotifications({
       adminRows: notifRes.data ?? [],
       trainings: ts,
@@ -229,30 +254,31 @@ export default function DashboardPage() {
     setTrainings(ts);
     setEnrollments(withProgress);
     setLoading(false);
-  }, [db, router]);
+  }, [db]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void load(); }, [load]);
+
+  const toggleHabit = useHabitToggle({ userId: user?.id, habits, habitLogs, setHabitLogs, t });
 
   async function enroll(trainingId: string) {
     if (!user) return;
     setEnrollingId(trainingId);
     const { error } = await db.from("training_enrollments").insert({ user_id: user.id, training_id: trainingId });
     if (error) {
-      toast.error("Could not enroll. Please try again.");
+      toast.error(t.enrollFailed);
     } else {
-      const tr = trainings.find((t) => t.id === trainingId);
-      toast.success(`Enrolled in ${tr?.title ?? "training"}!`);
-      // Enrolling in a brand-new training always starts at 0 lessons
-      // completed — no need to re-fetch all 9 dashboard queries for that.
+      const tr = trainings.find((x) => x.id === trainingId);
+      toast.success(t.enrolledIn(tr?.title ?? ""));
+      // A new enrollment always starts at 0 lessons: no need to reload everything.
       setEnrollments((prev) => [...prev, { training_id: trainingId, enrolled_at: new Date().toISOString(), completedCount: 0 }]);
     }
     setEnrollingId(null);
   }
 
   async function handleLogout() {
-    toast("Signing out…");
+    toast(t.signingOut);
     await db.auth.signOut();
-    router.push("/");
+    router.push(siteHref);
   }
 
   async function markAllNotificationsRead() {
@@ -282,231 +308,203 @@ export default function DashboardPage() {
   }).length;
 
   const searchLc    = search.toLowerCase();
-  const filteredMy  = myTrainings.filter((tr) =>
-    !search || tr.title.toLowerCase().includes(searchLc) || (tr.category ?? "").toLowerCase().includes(searchLc)
-  );
-  const filteredAvail = available.filter((tr) =>
-    !search || tr.title.toLowerCase().includes(searchLc) || (tr.category ?? "").toLowerCase().includes(searchLc)
-  );
+  const matches     = (tr: Training) =>
+    !search || tr.title.toLowerCase().includes(searchLc) || (tr.category ?? "").toLowerCase().includes(searchLc);
+  const filteredMy    = myTrainings.filter(matches);
+  const filteredAvail = available.filter(matches);
 
-  const displayName = profileName.trim() || user?.email?.split("@")[0] || "Student";
-  const initials    = (displayName[0] ?? "S").toUpperCase();
+  const displayName = profileName.trim() || user?.email?.split("@")[0] || "";
+  const initials    = (displayName.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("") || "?").toUpperCase();
   const unreadNotifCount = notifications.filter((n) => !n.read).length;
-
-  const today = new Date().toISOString().slice(0, 10);
-  const habitsCheckedToday = overviewHabits.filter((h) =>
-    overviewHabitLogs.some((l) => l.habit_id === h.id && l.logged_date === today)
-  ).length;
-  // Best streak: max consecutive days any habit was logged in last 30 days
-  const longestStreak = (() => {
-    if (!overviewHabitLogs.length) return 0;
-    const days = [...new Set(overviewHabitLogs.map((l) => l.logged_date))].sort();
-    let max = 1, cur = 1;
-    for (let i = 1; i < days.length; i++) {
-      const diff = (new Date(days[i]).getTime() - new Date(days[i - 1]).getTime()) / 86400000;
-      cur = diff === 1 ? cur + 1 : 1;
-      if (cur > max) max = cur;
-    }
-    return max;
-  })();
+  const streak = bestCurrentStreak(habitLogs, habits.map((h) => h.id));
+  const unreadMentorMessages = mentorMessages.filter((m) => !m.read);
 
   function handleTabChange(tab: DashTab) {
     setActiveTab(tab);
-    setNavOpen(false);
+    setAccountOpen(false);
     const url = new URL(window.location.href);
     url.searchParams.set("tab", tab);
     window.history.replaceState({}, "", url.toString());
+    document.querySelector(".dash-content")?.scrollTo({ top: 0 });
   }
 
-  const unreadMentorMessages = mentorMessages.filter((m) => !m.read).length;
+  // Notification text in the visitor's language; admin notes are shown as written.
+  function notifText(n: DashNotification): { title: string; body: string | null } {
+    if (n.kind === "training") return { title: t.notifNewTraining, body: n.body };
+    if (n.kind === "lesson") return { title: t.notifNewLesson, body: n.body };
+    if (n.kind === "habit") return { title: t.notifHabitTitle, body: t.notifHabitBody };
+    return { title: n.title, body: n.body };
+  }
+  const relTime = new Intl.RelativeTimeFormat(lang === "fr" ? "fr" : "en", { numeric: "auto" });
+  function when(iso: string) {
+    const days = Math.round((new Date(iso).getTime() - Date.now()) / 86400000);
+    if (Math.abs(days) < 1) {
+      const hours = Math.round((new Date(iso).getTime() - Date.now()) / 3600000);
+      return relTime.format(hours, "hour");
+    }
+    return relTime.format(days, "day");
+  }
 
-  const NAV_ITEMS: { id: DashTab; label: string; Icon: React.ComponentType<{ size?: number }>; count?: number }[] = [
-    { id: "overview",     label: t.overview,    Icon: LayoutDashboard                          },
-    { id: "my-trainings", label: t.myTrainings, Icon: GraduationCap, count: myTrainings.length },
-    { id: "browse",       label: t.browse,      Icon: BookOpen,      count: available.length   },
-    { id: "habits",       label: t.habits,      Icon: Flame,         count: undefined           },
-    { id: "growth",       label: t.growth,      Icon: Sparkles,      count: unreadMentorMessages },
-    { id: "blogs",        label: t.blogs,       Icon: Newspaper,     count: undefined           },
+  const NAV_ITEMS: { id: DashTab; label: string; short: string; Icon: React.ComponentType<{ size?: number }>; count?: number }[] = [
+    { id: "overview",     label: t.overview,    short: t.navHome,     Icon: LayoutDashboard },
+    { id: "my-trainings", label: t.myTrainings, short: t.navLearning, Icon: GraduationCap, count: myTrainings.length },
+    { id: "browse",       label: t.browse,      short: t.browse,      Icon: BookOpen,      count: available.length },
+    { id: "habits",       label: t.habits,      short: t.habits,      Icon: Flame },
+    { id: "growth",       label: t.growth,      short: t.growth,      Icon: Sparkles,      count: unreadMentorMessages.length },
+    { id: "blogs",        label: t.blogs,       short: t.navRead,     Icon: Newspaper },
   ];
+
+  const avatar = (size: number) =>
+    profileAvatarUrl
+      // eslint-disable-next-line @next/next/no-img-element -- user-uploaded photo
+      ? <img src={profileAvatarUrl} alt="" className="dash-avatar" style={{ width: size, height: size }} />
+      : <span className="dash-avatar" style={{ width: size, height: size }} aria-hidden>{initials}</span>;
 
   return (
     <div className={`dash-root h-screen overflow-hidden flex${theme === "dark" ? " dash-dark" : " dash-light"}`}>
       <style>{layoutStyles}{tabStyles}</style>
 
-      {/* Mobile header */}
-      <div className="dash-mobile-header">
-        <button className="dash-mobile-ham" onClick={() => setNavOpen((v) => !v)} aria-label={navOpen ? "Close menu" : "Open menu"} aria-expanded={navOpen}>
-          <span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" />
-        </button>
-        <div className="dash-mobile-brand">
-          <span className="dash-mobile-brand-dot" />
-          <span>{t.brand}</span>
-        </div>
-        <div style={{ display: "flex", gap: 6 }}>
-          <button
-            className="dash-icon-btn"
-            onClick={() => setTheme((v) => v === "dark" ? "light" : "dark")}
-            aria-label="Toggle theme"
-          >
-            {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
-          </button>
-          <button className="dash-icon-btn" onClick={toggleLang} aria-label="Switch language">
-            <Globe size={14} />
-          </button>
-          <button className="dash-icon-btn" onClick={handleLogout} aria-label="Log out" title="Log out">
-            <LogOut size={14} />
-          </button>
-        </div>
-      </div>
-
-      {/* Sidebar */}
       <DashSidebar
-        navOpen={navOpen}
         activeTab={activeTab}
         t={t}
+        siteHref={siteHref}
         navItems={NAV_ITEMS}
         onTabChange={handleTabChange}
       />
 
-      {/* Mobile overlay */}
-      {navOpen && <div className="dash-overlay" onClick={() => setNavOpen(false)} />}
-
-      {/* Bottom nav (mobile) */}
-      <nav className="dash-bottom-nav">
-        {NAV_ITEMS.map(({ id, label, Icon, count }) => (
+      {/* Bottom navigation (phones) */}
+      <nav className="dash-bottom-nav" aria-label={t.brand}>
+        {NAV_ITEMS.map(({ id, label, short, Icon, count }) => (
           <button
             key={id}
+            type="button"
             className={`dash-bottom-nav-item${activeTab === id ? " active" : ""}`}
-            onClick={() => handleTabChange(id)}
+            aria-current={activeTab === id ? "page" : undefined}
             aria-label={label}
+            onClick={() => handleTabChange(id)}
           >
-            {count !== undefined && count > 0 && (
+            {count !== undefined && count > 0 && id !== "browse" && (
               <span className="dash-bottom-nav-badge">{count}</span>
             )}
-            <span className="bn-icon-wrap"><Icon size={22} /></span>
-            <span>{label}</span>
+            <span className="bn-icon-wrap"><Icon size={21} /></span>
+            <span>{short}</span>
           </button>
         ))}
       </nav>
 
-      {/* Main area */}
       <div className="dash-main-area">
-        {/* Topbar */}
-        <div className="dash-topbar">
+        {/* Top bar: one bar for every screen size */}
+        <header className="dash-topbar">
           <div className="dash-topbar-left">
-            <div className="dash-search-wrap">
-              <Search size={15} />
-              <input
-                className="dash-search"
-                placeholder={t.searchPlaceholder}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
+            <Link href={siteHref} className="dash-topbar-brand" aria-label={t.backToSite}>
+              <Image src="/logo-mark.svg" alt="" width={28} height={26} unoptimized />
+              <span>{t.brand}</span>
+            </Link>
           </div>
+
           <div className="dash-topbar-right">
-            <div className="dash-notif-wrap">
+            <div className="dash-notif-wrap" ref={notifPop.rootRef}>
               <button
+                ref={notifPop.buttonRef}
+                type="button"
                 className="dash-icon-btn"
-                onClick={() => setNotifOpen((v) => !v)}
-                aria-label="Notifications"
-                title="Notifications"
+                onClick={() => { setNotifOpen(!notifOpen); setAccountOpen(false); }}
+                aria-label={unreadNotifCount > 0 ? `${t.notifications} (${unreadNotifCount})` : t.notifications}
+                aria-expanded={notifOpen}
+                aria-haspopup="dialog"
               >
-                <Bell size={14} />
+                <Bell size={15} />
                 {unreadNotifCount > 0 && (
-                  <span className="dash-notif-badge">{unreadNotifCount > 9 ? "9+" : unreadNotifCount}</span>
+                  <span className="dash-notif-badge" aria-hidden>{unreadNotifCount > 9 ? "9+" : unreadNotifCount}</span>
                 )}
               </button>
               {notifOpen && (
-                <div className="dash-notif-panel">
+                <div className="dash-notif-panel" role="dialog" aria-label={t.notifications}>
                   <div className="dash-notif-panel-head">
-                    <span className="dash-notif-panel-title">Notifications</span>
+                    <span className="dash-notif-panel-title">{t.notifications}</span>
                     <button
+                      type="button"
                       className="dash-notif-mark-read"
                       onClick={markAllNotificationsRead}
                       disabled={unreadNotifCount === 0}
                     >
-                      Mark all read
+                      {t.markAllRead}
                     </button>
                   </div>
                   {notifications.length === 0 ? (
-                    <p className="dash-notif-empty">No notifications yet.</p>
-                  ) : notifications.map((n) => (
-                    <div key={n.id} className={`dash-notif-item${n.read ? "" : " unread"}`}>
-                      <p className="dash-notif-title-row">{n.title}</p>
-                      {n.body && <p className="dash-notif-body">{n.body}</p>}
-                      <p className="dash-notif-time">{new Date(n.created_at).toLocaleString("en-GB")}</p>
-                    </div>
-                  ))}
+                    <p className="dash-notif-empty">{t.noNotifications}</p>
+                  ) : notifications.map((n) => {
+                    const { title, body } = notifText(n);
+                    return (
+                      <div key={n.id} className={`dash-notif-item${n.read ? "" : " unread"}`}>
+                        <p className="dash-notif-title-row">{title}</p>
+                        {body && <p className="dash-notif-body">{body}</p>}
+                        <p className="dash-notif-time">{when(n.created_at)}</p>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
-            <button
-              className="dash-icon-btn"
-              onClick={() => setTheme((v) => v === "dark" ? "light" : "dark")}
-              aria-label="Toggle theme"
-              title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            >
-              {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
-            </button>
-            <button className="dash-icon-btn" onClick={toggleLang} aria-label="Switch language" title="Switch language">
-              <Globe size={14} />
-            </button>
-            <div className="dash-profile-wrap">
-              <button type="button" className="dash-profile" onClick={() => setProfileMenuOpen((v) => !v)} aria-label="Account menu">
-                <span className="dash-avatar">{initials}</span>
-                <div>
-                  <p className="dash-pname">{displayName}</p>
-                  <p className="dash-pmail">{user?.email ?? ""}</p>
-                </div>
+
+            <ThemeMenu />
+
+            <div className="dash-profile-wrap" ref={accountPop.rootRef}>
+              <button
+                ref={accountPop.buttonRef}
+                type="button"
+                className="dash-profile"
+                onClick={() => { setAccountOpen(!accountOpen); setNotifOpen(false); }}
+                aria-label={`${t.accountMenu}: ${displayName}`}
+                aria-expanded={accountOpen}
+                aria-haspopup="menu"
+              >
+                {avatar(30)}
+                <span className="dash-profile-text">
+                  <span className="dash-pname">{displayName}</span>
+                  <span className="dash-pmail">{user?.email ?? ""}</span>
+                </span>
               </button>
-              {profileMenuOpen && (
-                <div className="dash-profile-menu">
-                  <button
-                    type="button"
-                    className="dash-profile-menu-item"
-                    onClick={() => { setProfileMenuOpen(false); handleTabChange("profile"); }}
-                  >
-                    <User size={14} /> Profile
+              {accountOpen && (
+                <div className="dash-profile-menu" role="menu" aria-label={t.accountMenu}>
+                  <div className="dash-profile-menu-head">
+                    {avatar(36)}
+                    <div className="dash-profile-menu-id">
+                      <div className="dash-pname">{displayName}</div>
+                      <div className="dash-pmail">{user?.email ?? ""}</div>
+                    </div>
+                  </div>
+                  <button type="button" role="menuitem" className="dash-profile-menu-item" onClick={() => handleTabChange("profile")}>
+                    <User size={14} aria-hidden /> {t.profile}
                   </button>
-                  <button
-                    type="button"
-                    className="dash-profile-menu-item"
-                    onClick={() => { setProfileMenuOpen(false); handleLogout(); }}
-                  >
-                    <LogOut size={14} /> Log Out
+                  <div className="dash-profile-menu-lang">
+                    <span>{t.language}</span>
+                    <LanguageSwitcher />
+                  </div>
+                  <Link href={siteHref} role="menuitem" className="dash-profile-menu-item">
+                    <ArrowLeft size={14} aria-hidden /> {t.backToSite}
+                  </Link>
+                  <div className="dash-profile-menu-sep" role="separator" />
+                  <button type="button" role="menuitem" className="dash-profile-menu-item" onClick={() => { setAccountOpen(false); void handleLogout(); }}>
+                    <LogOut size={14} aria-hidden /> {t.signOut}
                   </button>
                 </div>
               )}
             </div>
           </div>
-        </div>
+        </header>
 
-        {/* Content */}
         <main className="dash-content">
+          <div className="dash-content-inner">
           {loading ? (
-            <>
-              {/* Skeleton hero */}
+            <div aria-busy="true">
               <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 32 }}>
-                <div className="sk-block" style={{ width: 64, height: 64, borderRadius: "50%", flexShrink: 0 }} />
+                <div className="sk-block" style={{ width: 56, height: 56, borderRadius: "50%", flexShrink: 0 }} />
                 <div style={{ flex: 1 }}>
-                  <div className="sk-block sk-title" style={{ marginBottom: 8 }} />
-                  <div className="sk-block sk-sub" />
+                  <div className="sk-block sk-sub" style={{ marginBottom: 8 }} />
+                  <div className="sk-block sk-title" />
                 </div>
               </div>
-              {/* Skeleton stats */}
-              <div className="dash-stats" style={{ marginBottom: 28 }}>
-                {[1, 2, 3, 4].map((i) => (
-                  <div key={i} className="sk-stat">
-                    <div className="sk-block sk-stat-icon" />
-                    <div style={{ flex: 1 }}>
-                      <div className="sk-block sk-stat-num" />
-                      <div className="sk-block sk-stat-lbl" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-              {/* Skeleton cards */}
               <div className="dash-grid">
                 {[1, 2, 3].map((i) => (
                   <div key={i} className="sk-card">
@@ -514,32 +512,35 @@ export default function DashboardPage() {
                     <div className="sk-body">
                       <div className="sk-block sk-sub" />
                       <div className="sk-block sk-title" />
-                      <div className="sk-block sk-sub" />
                       <div className="sk-block sk-bar" />
                     </div>
                   </div>
                 ))}
               </div>
-            </>
+            </div>
           ) : (
             <>
               {activeTab === "overview" && (
                 <OverviewTab
+                  lang={lang}
+                  t={t}
                   displayName={displayName}
                   initials={initials}
                   avatarUrl={profileAvatarUrl}
                   myTrainings={myTrainings}
                   enrollments={enrollments}
+                  available={available}
                   totalCompleted={totalCompleted}
                   overallPct={overallPct}
-                  finishedCount={finishedCount}
-                  habits={overviewHabits}
-                  habitsCheckedToday={habitsCheckedToday}
-                  longestStreak={longestStreak}
+                  habits={habits}
+                  habitLogs={habitLogs}
+                  streak={streak}
                   blogsReadCount={readPostIds.size}
-                  available={available}
                   journalCount={journalEntries.length}
-                  t={t}
+                  unreadMessage={unreadMentorMessages[0] ?? null}
+                  enrollingId={enrollingId}
+                  onToggleHabit={(id) => void toggleHabit(id)}
+                  onEnroll={(id) => void enroll(id)}
                   onTabChange={handleTabChange}
                 />
               )}
@@ -552,6 +553,7 @@ export default function DashboardPage() {
                   overallPct={overallPct}
                   finishedCount={finishedCount}
                   search={search}
+                  onSearch={setSearch}
                   t={t}
                   filteredMy={filteredMy}
                 />
@@ -561,6 +563,7 @@ export default function DashboardPage() {
                   filteredAvail={filteredAvail}
                   enrollingId={enrollingId}
                   search={search}
+                  onSearch={setSearch}
                   t={t}
                   onEnroll={enroll}
                 />
@@ -569,10 +572,10 @@ export default function DashboardPage() {
                 <HabitsTab
                   user={user}
                   t={t}
-                  habits={overviewHabits}
-                  habitLogs={overviewHabitLogs}
-                  setHabits={setOverviewHabits}
-                  setHabitLogs={setOverviewHabitLogs}
+                  habits={habits}
+                  habitLogs={habitLogs}
+                  setHabits={setHabits}
+                  setHabitLogs={setHabitLogs}
                 />
               )}
               {activeTab === "growth" && user && (
@@ -605,7 +608,7 @@ export default function DashboardPage() {
                   lang={lang}
                   toggleLang={toggleLang}
                   theme={theme}
-                  setTheme={setTheme}
+                  setTheme={(v) => setSiteTheme(v)}
                   myTrainingsCount={myTrainings.length}
                   finishedCount={finishedCount}
                   handleLogout={handleLogout}
@@ -617,6 +620,7 @@ export default function DashboardPage() {
               )}
             </>
           )}
+          </div>
         </main>
       </div>
     </div>

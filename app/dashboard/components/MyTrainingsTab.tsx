@@ -3,6 +3,7 @@ import Link from "next/link";
 import { GraduationCap, CheckCircle2, TrendingUp, Award, BookOpen, ArrowRight } from "lucide-react";
 import type { Training, EnrollmentWithProgress } from "../types";
 import type { Translations } from "../translations";
+import SearchField from "./SearchField";
 
 interface MyTrainingsTabProps {
   myTrainings: Training[];
@@ -12,6 +13,7 @@ interface MyTrainingsTabProps {
   overallPct: number;
   finishedCount: number;
   search: string;
+  onSearch: (value: string) => void;
   t: Translations;
   filteredMy: Training[];
 }
@@ -23,6 +25,7 @@ export default function MyTrainingsTab({
   overallPct,
   finishedCount,
   search,
+  onSearch,
   t,
   filteredMy,
 }: MyTrainingsTabProps) {
@@ -30,8 +33,9 @@ export default function MyTrainingsTab({
     <>
       <div className="dash-page-header">
         <h1 className="dash-page-title">{t.myTrainings}</h1>
-        <p className="dash-page-sub">Your enrolled courses and progress at a glance.</p>
+        <p className="dash-page-sub">{t.myTrainingsSub}</p>
       </div>
+      <SearchField value={search} onChange={onSearch} label={t.searchLabel} placeholder={t.searchPlaceholder} clearLabel={t.clearSearch} />
 
       <div className="dash-stats">
         <div className="dash-stat">
@@ -70,7 +74,7 @@ export default function MyTrainingsTab({
       <div className="dash-grid">
         {filteredMy.length === 0 ? (
           <div className="dash-empty">
-            {search ? `No results for "${search}"` : t.noEnrolled}
+            {search ? t.noResults(search) : t.noEnrolled}
           </div>
         ) : (
           filteredMy.map((tr) => {

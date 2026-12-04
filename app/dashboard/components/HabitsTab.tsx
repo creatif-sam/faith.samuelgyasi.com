@@ -1,41 +1,13 @@
-﻿"use client";
+"use client";
 import { useState } from "react";
-import {
-  Flame, Check, BarChart2, Plus, Sparkles, Sparkle, Trash2,
-  HandHeart, BookOpen, Cross, Feather, Dumbbell, Sunrise, Wind, Heart, Leaf, Star, Target,
-  type LucideIcon,
-} from "lucide-react";
+import { Flame, Check, BarChart2, Plus, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import type { SpiritualHabit, HabitLog } from "../types";
 import type { Translations } from "../translations";
-
-// Habits are stored as a semantic key (e.g. "pray"), not a raw emoji glyph.
-// Legacy rows created before this change may still hold an emoji string, so
-// the lookup below accepts both.
-const HABIT_ICON_OPTIONS: { key: string; Icon: LucideIcon }[] = [
-  { key: "pray",     Icon: HandHeart },
-  { key: "book",     Icon: BookOpen },
-  { key: "cross",    Icon: Cross },
-  { key: "dove",     Icon: Feather },
-  { key: "strength", Icon: Dumbbell },
-  { key: "sunrise",  Icon: Sunrise },
-  { key: "meditate", Icon: Wind },
-  { key: "love",     Icon: Heart },
-  { key: "nature",   Icon: Leaf },
-  { key: "fire",     Icon: Flame },
-  { key: "star",     Icon: Star },
-  { key: "target",   Icon: Target },
-];
-const HABIT_ICON_MAP: Record<string, LucideIcon> = {
-  ...Object.fromEntries(HABIT_ICON_OPTIONS.map(({ key, Icon }) => [key, Icon])),
-  "🙏": HandHeart, "📖": BookOpen, "✝️": Cross, "🕊️": Feather, "💪": Dumbbell,
-  "🌅": Sunrise, "🧘": Wind, "❤️": Heart, "🌿": Leaf, "🔥": Flame, "⭐": Star, "🎯": Target,
-};
-function getHabitIcon(key: string): LucideIcon {
-  return HABIT_ICON_MAP[key] ?? Sparkle;
-}
+import { HABIT_ICON_OPTIONS, bestCurrentStreak, dayKey, daysAgoKey, getHabitIcon, habitStreak } from "../habits";
+import { useHabitToggle } from "../useHabitToggle";
 
 interface HabitsTabProps {
   user: SupabaseUser;
@@ -55,7 +27,8 @@ export default function HabitsTab({ user, t, habits, habitLogs, setHabits, setHa
   const [habitSaving, setHabitSaving] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = dayKey();
+  const toggleHabitLog = useHabitToggle({ userId: user.id, habits, habitLogs, setHabitLogs, t });
 
   async function createHabit() {
     if (!habitName.trim()) return;
@@ -68,10 +41,10 @@ export default function HabitsTab({ user, t, habits, habitLogs, setHabits, setHa
     }).select().single();
     setHabitSaving(false);
     if (error || !data) {
-      toast.error("Could not create habit. Please try again.");
+      toast.error(t.habitCreateFailed);
       return;
     }
-    toast.success(`Habit "${habitName.trim()}" created!`);
+    toast.success(t.habitCreated(habitName.trim()));
     setHabits((prev) => [...prev, data as SpiritualHabit]);
     setHabitName(""); setHabitDesc(""); setHabitIcon("pray");
     setShowHabitForm(false);
@@ -84,81 +57,17 @@ export default function HabitsTab({ user, t, habits, habitLogs, setHabits, setHa
     setHabits(prev => prev.filter(h => h.id !== id));
     setHabitLogs(prev => prev.filter(l => l.habit_id !== id));
     await db.from("spiritual_habits").delete().eq("id", id);
-    toast.success(`"${habit?.name ?? "Habit"}" deleted.`);
+    toast.success(t.habitDeleted(habit?.name ?? ""));
   }
 
-  async function toggleHabitLog(habitId: string) {
-    const existing = habitLogs.find((l) => l.habit_id === habitId && l.logged_date === today);
-    const habit = habits.find((h) => h.id === habitId);
-    const HabitIcon = getHabitIcon(habit?.icon ?? "");
-    if (existing) {
-      // Optimistic unmark
-      setHabitLogs(prev => prev.filter(l => l.id !== existing.id));
-      toast(`${habit?.name ?? "Habit"} unmarked for today.`, { icon: <HabitIcon size={16} /> });
-      await db.from("habit_logs").delete().eq("id", existing.id);
-    } else {
-      // Streak as of yesterday (today isn't logged yet at this point), so the
-      // streak this mark produces is always exactly one more than that.
-      const priorStreak = getHabitStreak(habitId);
-      const newStreak = priorStreak + 1;
-      const milestone = [7, 14, 30].includes(newStreak);
-
-      // Optimistic mark
-      const tempId = `temp-${Date.now()}`;
-      setHabitLogs(prev => [...prev, { id: tempId, habit_id: habitId, logged_date: today }]);
-      if (milestone) {
-        toast.success(`${newStreak}-day streak on "${habit?.name ?? "this habit"}"! Keep going.`, { duration: 5000, icon: <Flame size={16} /> });
-      } else {
-        toast.success(`${habit?.name ?? "Habit"} done today!`, { icon: <Check size={16} /> });
-      }
-      const { data } = await db
-        .from("habit_logs")
-        .insert({ habit_id: habitId, user_id: user.id, logged_date: today })
-        .select("id")
-        .single();
-      if (data) {
-        setHabitLogs(prev => prev.map(l => l.id === tempId ? { ...l, id: data.id } : l));
-      }
-    }
-  }
-
-  function getHabitStreak(habitId: string): number {
-    const logDates = habitLogs
-      .filter((l) => l.habit_id === habitId)
-      .map((l) => l.logged_date)
-      .sort((a, b) => b.localeCompare(a));
-    if (logDates.length === 0) return 0;
-    const now = new Date();
-    const todayStr = now.toISOString().slice(0, 10);
-    const yesterday = new Date(now); yesterday.setDate(now.getDate() - 1);
-    const yesterdayStr = yesterday.toISOString().slice(0, 10);
-    // Streak is valid if the most recent log is today or yesterday
-    if (logDates[0] !== todayStr && logDates[0] !== yesterdayStr) return 0;
-    const startOffset = logDates[0] === todayStr ? 0 : 1;
-    let streak = 0;
-    for (let i = startOffset; i < 31; i++) {
-      const d = new Date(now); d.setDate(now.getDate() - i);
-      const ds = d.toISOString().slice(0, 10);
-      if (logDates.includes(ds)) { streak++; } else { break; }
-    }
-    return streak;
-  }
-
-  function getLast30Days(): string[] {
-    return Array.from({ length: 30 }, (_, i) => {
-      const d = new Date(); d.setDate(d.getDate() - (29 - i));
-      return d.toISOString().slice(0, 10);
-    });
-  }
+  const getHabitStreak = (habitId: string) => habitStreak(habitLogs, habitId);
+  const last30 = Array.from({ length: 30 }, (_, i) => daysAgoKey(29 - i));
 
   const totalHabitsDoneToday = habits.filter(
     (h) => habitLogs.some((l) => l.habit_id === h.id && l.logged_date === today)
   ).length;
-  const maxStreak = habits.reduce((max, h) => Math.max(max, getHabitStreak(h.id)), 0);
-  const last7Days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(); d.setDate(d.getDate() - i);
-    return d.toISOString().slice(0, 10);
-  });
+  const maxStreak = bestCurrentStreak(habitLogs, habits.map((h) => h.id));
+  const last7Days = Array.from({ length: 7 }, (_, i) => daysAgoKey(i));
   const weekDoneCount = habitLogs.filter((l) => last7Days.includes(l.logged_date)).length;
 
   return (
@@ -213,7 +122,7 @@ export default function HabitsTab({ user, t, habits, habitLogs, setHabits, setHa
               <label className="hb-label">{t.habitName} *</label>
               <input
                 className="hb-input"
-                placeholder="e.g. Morning Prayer"
+                placeholder={t.habitNamePh}
                 value={habitName}
                 onChange={(e) => setHabitName(e.target.value)}
               />
@@ -222,7 +131,7 @@ export default function HabitsTab({ user, t, habits, habitLogs, setHabits, setHa
               <label className="hb-label">{t.habitDesc}</label>
               <input
                 className="hb-input"
-                placeholder="e.g. 15 min quiet time"
+                placeholder={t.habitDescPh}
                 value={habitDesc}
                 onChange={(e) => setHabitDesc(e.target.value)}
               />
@@ -243,7 +152,7 @@ export default function HabitsTab({ user, t, habits, habitLogs, setHabits, setHa
             </div>
           </div>
           <div className="hb-form-actions">
-            <button className="hb-btn-ghost" onClick={() => { setShowHabitForm(false); setHabitName(""); setHabitDesc(""); setHabitIcon("🙏"); }}>
+            <button className="hb-btn-ghost" onClick={() => { setShowHabitForm(false); setHabitName(""); setHabitDesc(""); setHabitIcon("pray"); }}>
               {t.habitCancel}
             </button>
             <button className="hb-btn-primary" disabled={habitSaving || !habitName.trim()} onClick={createHabit}>
@@ -274,7 +183,6 @@ export default function HabitsTab({ user, t, habits, habitLogs, setHabits, setHa
           {habits.map((h) => {
             const doneToday = habitLogs.some((l) => l.habit_id === h.id && l.logged_date === today);
             const streak = getHabitStreak(h.id);
-            const last30 = getLast30Days();
             const logDates = new Set(habitLogs.filter((l) => l.habit_id === h.id).map((l) => l.logged_date));
             const HabitIcon = getHabitIcon(h.icon);
             return (
@@ -300,6 +208,7 @@ export default function HabitsTab({ user, t, habits, habitLogs, setHabits, setHa
                   <div className="hb-card-actions">
                     <button
                       className={`hb-check-btn ${doneToday ? "done" : "undone"}`}
+                      aria-pressed={doneToday}
                       onClick={() => toggleHabitLog(h.id)}
                     >
                       <Check size={12} />
@@ -316,7 +225,7 @@ export default function HabitsTab({ user, t, habits, habitLogs, setHabits, setHa
                           className="hb-del-btn"
                           style={{ background: "rgba(239,68,68,.2)", color: "#ef4444" }}
                           onClick={() => deleteHabit(h.id)}
-                          title="Confirm delete"
+                          title={t.habitConfirmDelete}
                         >
                           {t.habitDelete}?
                         </button>
@@ -329,7 +238,7 @@ export default function HabitsTab({ user, t, habits, habitLogs, setHabits, setHa
                         </button>
                       </span>
                     ) : (
-                      <button className="hb-del-btn" title={t.habitDelete} onClick={() => setConfirmDeleteId(h.id)}>
+                      <button className="hb-del-btn" title={t.habitDelete} aria-label={`${t.habitDelete}: ${h.name}`} onClick={() => setConfirmDeleteId(h.id)}>
                         <Trash2 size={12} />
                       </button>
                     )}
