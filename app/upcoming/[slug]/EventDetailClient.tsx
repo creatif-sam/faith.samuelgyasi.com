@@ -45,7 +45,7 @@ export function EventDetailClient({ event, otherEvents = [] }: EventDetailClient
           />
 
           <div className="up-detail-card">
-            <EventCard item={event} delay={0} isPastEvent={isPast(event)} />
+            <EventCard item={event} linkToDetail={false} eager />
           </div>
 
           <Link href={localizedHref(lang, "/upcoming")} className="up-detail-back" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
@@ -58,7 +58,7 @@ export function EventDetailClient({ event, otherEvents = [] }: EventDetailClient
               <h2 className="up-section-title">{t.detail.otherTitle[lang]}</h2>
               <div className="up-cards">
                 {others.map((item, i) => (
-                  <EventCard key={item.id} item={item} delay={i * 0.08} isPastEvent={false} />
+                  <EventCard key={item.id} item={item} delay={i * 0.08} />
                 ))}
               </div>
             </div>

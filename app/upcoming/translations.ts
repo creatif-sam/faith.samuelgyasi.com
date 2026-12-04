@@ -9,6 +9,15 @@ export const upcomingTranslations = {
     },
     reserveBtn:  { en: "Reserve a Spot", fr: "Réserver une Place" },
     reserveHint: { en: "Intervention · Masterclass · Session · Podcast", fr: "Intervention · Masterclass · Session · Podcast" },
+    headStart:   { en: "Up",     fr: "À " },
+    headEnd:     { en: "coming", fr: "venir" },
+  },
+
+  next: {
+    label:      { en: "Next up",          fr: "Prochain rendez-vous" },
+    today:      { en: "Today",            fr: "Aujourd'hui" },
+    details:    { en: "Event details",    fr: "Voir l'événement" },
+    alsoLabel:  { en: "Also coming up",   fr: "Également à venir" },
   },
 
   sections: {
@@ -20,6 +29,8 @@ export const upcomingTranslations = {
     title3:  { en: "Sessions",                   fr: "Sessions" },
     pastLabel:  { en: "Past Events",             fr: "Événements Passés" },
     pastTitle:  { en: "Recent Gatherings",       fr: "Rassemblements Récents" },
+    showMore:   { en: "Show more",               fr: "Voir plus" },
+    showingOf:  { en: (n: number, total: number) => `Showing ${n} of ${total}`, fr: (n: number, total: number) => `${n} sur ${total}` },
   },
 
   empty: {
@@ -32,6 +43,8 @@ export const upcomingTranslations = {
     joinUs:      { en: "Join Us",    fr: "Rejoindre" },
     pastBadge:   { en: "Past Event",   fr: "Événement Passé" },
     getRecording:{ en: "Get Recording", fr: "Obtenir l'Enregistrement" },
+    recordingHint:{ en: "Can't make it? Get the recording", fr: "Vous ne pouvez pas venir ? Recevez l'enregistrement" },
+    addToCalendar:{ en: "Add to calendar", fr: "Ajouter au calendrier" },
     share:       { en: "Share",        fr: "Partager" },
     linkCopied:  { en: "Link copied!", fr: "Lien copié !" },
     copyFailed:  { en: "Could not copy the link.", fr: "Impossible de copier le lien." },

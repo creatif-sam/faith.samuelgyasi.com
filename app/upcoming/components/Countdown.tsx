@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useLang } from "@/lib/i18n";
 import { upcomingTranslations as t } from "../translations";
+import { parseEventDate } from "./types";
 
 interface CountdownProps {
   eventDate: string;
@@ -17,7 +18,7 @@ interface TimeRemaining {
 }
 
 function calculateTimeRemaining(targetDate: string, now: number): TimeRemaining {
-  const difference = new Date(targetDate).getTime() - now;
+  const difference = parseEventDate(targetDate).getTime() - now;
 
   if (difference <= 0) {
     return { days: 0, hours: 0, minutes: 0, seconds: 0, isExpired: true };
