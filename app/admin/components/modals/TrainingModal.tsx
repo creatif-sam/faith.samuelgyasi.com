@@ -40,16 +40,6 @@ export default function TrainingModal({ training, onClose, onSave, db }: Trainin
     if (!title.trim()) { toast.error("Title is required"); return; }
     setSaving(true);
 
-    // Count existing lessons if editing
-    let totalLessons = training?.total_lessons ?? 0;
-    if (training) {
-      const { count } = await db
-        .from("training_lessons")
-        .select("*", { count: "exact", head: true })
-        .eq("training_id", training.id);
-      totalLessons = count ?? 0;
-    }
-
     const payload = {
       title: title.trim(),
       description: description.trim() || null,
@@ -57,13 +47,12 @@ export default function TrainingModal({ training, onClose, onSave, db }: Trainin
       category: category.trim() || "general",
       published,
       sort_order: sortOrder,
-      total_lessons: totalLessons,
       updated_at: new Date().toISOString(),
     };
 
     const { error } = training
       ? await db.from("trainings").update(payload).eq("id", training.id)
-      : await db.from("trainings").insert({ ...payload, total_lessons: 0 });
+      : await db.from("trainings").insert(payload);
 
     setSaving(false);
     if (error) { toast.error("Save failed: " + error.message); return; }

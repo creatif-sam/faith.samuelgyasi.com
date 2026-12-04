@@ -59,7 +59,7 @@ function TrainingRow({
   onToggle: (val: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [lessons, setLessons] = useState<TrainingLesson[]>([]);
+  const [lessons, setLessons] = useState<TrainingLesson[] | null>(null);
   const [loadingLessons, setLoadingLessons] = useState(false);
   const [showLessonForm, setShowLessonForm] = useState(false);
   const [lessonTitle, setLessonTitle] = useState("");
@@ -68,6 +68,8 @@ function TrainingRow({
   const [savingLesson, setSavingLesson] = useState(false);
 
   const db = createClient();
+  // Once the lessons are loaded, count them directly so adding or deleting one updates the header.
+  const lessonCount = lessons ? lessons.length : training.total_lessons ?? 0;
 
   async function loadLessons() {
     if (open) { setOpen(false); return; }
@@ -90,7 +92,7 @@ function TrainingRow({
       title: lessonTitle.trim(),
       video_url: lessonVideo.trim() || null,
       duration: lessonDuration.trim() || null,
-      sort_order: lessons.length,
+      sort_order: lessons?.length ?? 0,
     });
     const { data } = await db
       .from("training_lessons")
@@ -107,7 +109,7 @@ function TrainingRow({
 
   async function deleteLesson(id: string) {
     await db.from("training_lessons").delete().eq("id", id);
-    setLessons((prev) => prev.filter((l) => l.id !== id));
+    setLessons((prev) => (prev ?? []).filter((l) => l.id !== id));
   }
 
   return (
@@ -125,7 +127,7 @@ function TrainingRow({
         <div className="flex-1 min-w-0">
           <div className="font-poppins text-[14px] font-semibold text-[#eef0f5] truncate">{training.title}</div>
           <div className="font-poppins text-[11px] text-white/35 mt-0.5">
-            {training.category} · {training.total_lessons ?? 0} lessons
+            {training.category} · {lessonCount} lesson{lessonCount === 1 ? "" : "s"}
           </div>
         </div>
 
@@ -163,7 +165,7 @@ function TrainingRow({
 
           {loadingLessons ? (
             <p className="font-poppins text-xs text-white/25 py-4 text-center">Loading…</p>
-          ) : lessons.length === 0 ? (
+          ) : !lessons || lessons.length === 0 ? (
             <p className="font-poppins text-xs text-white/25 py-4 text-center">No lessons yet.</p>
           ) : (
             <div className="space-y-1.5 mb-3">

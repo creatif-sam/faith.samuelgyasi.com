@@ -1,20 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient, requireAdmin } from "@/lib/supabase/admin";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const maxDuration = 300;
 
 const FROM = process.env.RESEND_FROM_EMAIL ?? "impact@samuelgyasi.com";
+const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://samuelgyasi.com";
 const BATCH_SIZE = 100;
 
+// Only admins may read, save or send campaigns.
 async function requireAuth() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { supabase: null };
-  return { supabase };
+  const auth = await requireAdmin();
+  return { supabase: auth.ok ? auth.supabase : null };
 }
 
 type RecipientType = "custom" | "subscribers";
@@ -116,28 +114,57 @@ export async function POST(req: NextRequest) {
   }
 
   const resend = new Resend(process.env.RESEND_API_KEY);
+  const logDb = createServiceClient() ?? supabase;
   let sentCount = 0;
   let failedCount = 0;
 
   for (let i = 0; i < recipients.length; i += BATCH_SIZE) {
     const chunk = recipients.slice(i, i + BATCH_SIZE);
-    const payload = chunk.map((to) => ({
-      from: `Samuel Gyasi <${FROM}>`,
-      to: [to],
-      subject,
-      html: bodyHtml,
-      ...(bodyText ? { text: bodyText } : {}),
-    }));
+
+    // One log row per recipient, so the Logs tab shows campaign mail too and
+    // each copy carries its own open-tracking pixel.
+    const { data: logRows } = await logDb
+      .from("email_logs")
+      .insert(chunk.map((to) => ({
+        to_email: to, from_email: FROM, subject,
+        body_html: bodyHtml, body_text: bodyText ?? null,
+        template_id: templateId ?? null, status: "sending",
+      })))
+      .select("id,to_email");
+    const logId = new Map((logRows ?? []).map((r: { id: string; to_email: string }) => [r.to_email, r.id]));
+
+    const payload = chunk.map((to) => {
+      const id = logId.get(to);
+      const pixel = id ? `<img src="${BASE_URL}/api/track/open/${id}" width="1" height="1" alt="" style="display:none" />` : "";
+      return {
+        from: `Samuel Gyasi <${FROM}>`,
+        to: [to],
+        subject,
+        html: bodyHtml + pixel,
+        ...(bodyText ? { text: bodyText } : {}),
+      };
+    });
 
     const { data: batchData, error: batchError } = await resend.batch.send(payload);
 
+    const results = batchError ? [] : batchData?.data ?? [];
     if (batchError) {
       failedCount += chunk.length;
     } else {
-      const results = batchData?.data ?? [];
       sentCount += results.filter((r) => r?.id).length;
       failedCount += chunk.length - results.filter((r) => r?.id).length;
     }
+
+    // Resend returns results in the order the emails were given.
+    const now = new Date().toISOString();
+    await Promise.all(chunk.map((to, k) => {
+      const id = logId.get(to);
+      if (!id) return null;
+      const resendId = results[k]?.id ?? null;
+      return logDb.from("email_logs")
+        .update(resendId ? { status: "sent", resend_id: resendId, sent_at: now } : { status: "failed" })
+        .eq("id", id);
+    }));
 
     await supabase
       .from("email_campaigns")

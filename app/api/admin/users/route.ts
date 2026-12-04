@@ -1,35 +1,28 @@
 import { NextResponse } from "next/server";
-import { createClient as createSessionClient } from "@/lib/supabase/server";
-import { createClient as createAdminClient } from "@supabase/supabase-js";
+import { createServiceClient, requireAdmin } from "@/lib/supabase/admin";
 
 export async function GET() {
-  const sessionClient = await createSessionClient();
-  const { data: { user } } = await sessionClient.auth.getUser();
+  const auth = await requireAdmin();
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
 
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const admin = createServiceClient();
+  if (!admin) {
+    return NextResponse.json(
+      { error: "SUPABASE_SERVICE_ROLE_KEY is not set on the server, so the user list can't be loaded." },
+      { status: 500 },
+    );
   }
 
-  const { data: profile } = await sessionClient.from("profiles").select("role").eq("id", user.id).single();
-  if (profile?.role !== "admin") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  // listUsers returns one page at a time (50 by default): read them all.
+  const all = [];
+  for (let page = 1; page <= 50; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    all.push(...data.users);
+    if (data.users.length < 1000) break;
   }
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!supabaseUrl || !serviceRoleKey) {
-    return NextResponse.json({ error: "Server env is missing" }, { status: 500 });
-  }
-
-  const admin = createAdminClient(supabaseUrl, serviceRoleKey);
-  const { data, error } = await admin.auth.admin.listUsers();
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-
-  const users = (data.users ?? []).map((u) => ({
+  const users = all.map((u) => ({
     id: u.id,
     email: u.email ?? null,
     created_at: u.created_at,

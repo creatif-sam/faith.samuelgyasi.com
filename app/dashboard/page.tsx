@@ -201,18 +201,18 @@ export default function DashboardPage() {
       db.from("personal_goals").select("*").eq("user_id", session.user.id).order("created_at", { ascending: false }),
     ]);
 
-    const ts: Training[] = tRes.data ?? [];
     const rawEnrollments = eRes.data ?? [];
 
-    const enrolledIds = rawEnrollments
-      .filter(e => ts.find(tr => tr.id === e.training_id)?.total_lessons)
-      .map(e => e.training_id);
-
-    const allLessonsRes = enrolledIds.length > 0
-      ? await db.from("training_lessons").select("id,training_id,title,created_at").in("training_id", enrolledIds)
+    // Count lessons from training_lessons itself: the admin adds and removes lessons
+    // there, and nothing keeps a stored total on the training in step with it.
+    const trainingIds = (tRes.data ?? []).map((tr: Training) => tr.id);
+    const allLessonsRes = trainingIds.length > 0
+      ? await db.from("training_lessons").select("id,training_id,title,created_at").in("training_id", trainingIds)
       : { data: [] as TrainingLesson[] };
-
     const allLessons = (allLessonsRes.data ?? []) as TrainingLesson[];
+    const lessonCount = new Map<string, number>();
+    for (const l of allLessons) lessonCount.set(l.training_id, (lessonCount.get(l.training_id) ?? 0) + 1);
+    const ts: Training[] = (tRes.data ?? []).map((tr: Training) => ({ ...tr, total_lessons: lessonCount.get(tr.id) ?? 0 }));
     const completedSet = new Set((progressRes.data ?? []).map((p: { lesson_id: string }) => p.lesson_id));
 
     const withProgress: EnrollmentWithProgress[] = rawEnrollments.map((e) => {

@@ -1,20 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient, requireAdmin } from "@/lib/supabase/admin";
 
 const FROM = process.env.RESEND_FROM_EMAIL ?? "impact@samuelgyasi.com";
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://samuelgyasi.com";
 
 export async function POST(req: NextRequest) {
   const resend = new Resend(process.env.RESEND_API_KEY);
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  // Only admins may send mail from the site's address.
+  const auth = await requireAdmin();
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  // Logs are written with the server key when it's set, so row-level security
+  // can't silently drop them.
+  const supabase = createServiceClient() ?? auth.supabase;
 
   const body = await req.json();
   const { to, subject, bodyHtml, bodyText, templateId } = body as {

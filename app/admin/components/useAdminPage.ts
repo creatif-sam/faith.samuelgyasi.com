@@ -151,12 +151,22 @@ export function useAdminPage() {
     setTemplates(tR.data??[]); setCampaigns((cR.data as EmailCampaign[])??[]); setTestimonials(tsR.data??[]);
     setLibraryItems(libR.data??[]); setUpcomingEvents(upR.data??[]);
     setFeedbacks(fbR.data??[]); setBlogComments((cmtR.data as BlogComment[])??[]);
-    setTrainings((trnR.data as Training[])??[]); setGalleryThemes((galR.data as GalleryTheme[])??[]);
+    // Lesson counts come from training_lessons: no stored total is kept in step with it.
+    const {data:lessonRows} = await db.from("training_lessons").select("training_id");
+    const lessonCount = new Map<string,number>();
+    for (const l of (lessonRows as {training_id:string}[])??[]) lessonCount.set(l.training_id,(lessonCount.get(l.training_id)??0)+1);
+    setTrainings(((trnR.data as Training[])??[]).map(t=>({...t,total_lessons:lessonCount.get(t.id)??0}))); setGalleryThemes((galR.data as GalleryTheme[])??[]);
     setEventRegistrations((evRegR.data as EventRegistration[])??[]);
     setPrayerSubmissions((prayR.data as PrayerSubmission[])??[]);
     setDiscipleshipContent(discR.data??null); setFaithTests((ftR.data as FaithTest[])??[]);
     setDisciples((discipR.data as Disciple[])??[]);
-    if (usersRes.ok) { const b = await usersRes.json() as {users?:AuthUserRow[]}; setUsers(b.users??[]); } else setUsers([]);
+    if (usersRes.ok) { const b = await usersRes.json() as {users?:AuthUserRow[]}; setUsers(b.users??[]); }
+    else {
+      setUsers([]);
+      const b = await usersRes.json().catch(()=>null) as {error?:string}|null;
+      toast.error(`Couldn't load users: ${b?.error ?? usersRes.statusText}`);
+    }
+    if (lR.error) toast.error(`Couldn't load email logs: ${lR.error.message}`);
     setAnnouncements((annR.data as Announcement[])??[]);
     const {data:notifData} = await db.from("admin_notifications").select("id,kind,title,body,read,created_at").order("created_at",{ascending:false}).limit(30);
     setNotifications((notifData as AdminNotification[])??[]);

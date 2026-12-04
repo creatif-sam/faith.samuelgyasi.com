@@ -272,15 +272,22 @@ export default function TrainingsPreviewPage() {
 
   useEffect(() => {
     const supabase = createAnonClient();
-    supabase
-      .from("trainings")
-      .select("id,title,description,thumbnail_url,category,total_lessons,sort_order")
-      .eq("published", true)
-      .order("sort_order", { ascending: true })
-      .then(({ data }) => {
-        setTrainings(data ?? []);
-        setLoading(false);
-      });
+    (async () => {
+      const { data } = await supabase
+        .from("trainings")
+        .select("id,title,description,thumbnail_url,category,sort_order")
+        .eq("published", true)
+        .order("sort_order", { ascending: true });
+      const rows = (data ?? []) as Omit<Training, "total_lessons">[];
+      // Count lessons from training_lessons; if visitors can't read that table the count is hidden.
+      const { data: lessons } = rows.length
+        ? await supabase.from("training_lessons").select("training_id").in("training_id", rows.map((r) => r.id))
+        : { data: [] };
+      const count = new Map<string, number>();
+      for (const l of (lessons ?? []) as { training_id: string }[]) count.set(l.training_id, (count.get(l.training_id) ?? 0) + 1);
+      setTrainings(rows.map((r) => ({ ...r, total_lessons: count.get(r.id) ?? 0 })));
+      setLoading(false);
+    })();
   }, []);
 
   useEffect(() => {
@@ -356,7 +363,7 @@ export default function TrainingsPreviewPage() {
                     )}
                     <div className="trp-card-footer">
                       <span className="trp-card-lessons">
-                        {tr.total_lessons} {lang === "fr" ? "leçon(s)" : "lesson(s)"}
+                        {tr.total_lessons > 0 && <>{tr.total_lessons} {lang === "fr" ? "leçon(s)" : "lesson(s)"}</>}
                       </span>
                       <span className="trp-card-cta" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                         {lang === "fr" ? "En savoir plus" : "Learn more"} <ArrowRight size={11} />
