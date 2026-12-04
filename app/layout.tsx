@@ -116,7 +116,7 @@ const personJsonLd = {
     "https://www.linkedin.com/in/samuel-k-gyasi/",
     "https://web.facebook.com/samuel.kobinagyasi/",
     "https://www.instagram.com/samuel_gsi",
-    "https://www.tiktok.com/@samuel_gsi",
+    "https://www.tiktok.com/@samuel..gyasi",
   ],
   knowsAbout: [
     "Faith",

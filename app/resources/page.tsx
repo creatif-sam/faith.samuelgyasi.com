@@ -1,5 +1,6 @@
 ﻿import { createAnonClient } from "@/lib/supabase/anon";
 import ResourcesHub, { type HubStats } from "./ResourcesHub";
+import { TIKTOK_PROFILE } from "./tiktok";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +47,23 @@ async function loadStats(): Promise<HubStats> {
   }
 }
 
+// Asks TikTok whether the profile can be embedded (it can't while the account
+// is private or marked as under 18). The answer is cached for an hour.
+async function tiktokEmbeddable(): Promise<boolean> {
+  try {
+    const res = await fetch(`https://www.tiktok.com/oembed?url=${encodeURIComponent(TIKTOK_PROFILE)}`, {
+      next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { html?: string };
+    return typeof data.html === "string" && data.html.includes("tiktok-embed");
+  } catch {
+    return false;
+  }
+}
+
 export default async function ResourcesPage() {
-  const stats = await loadStats();
-  return <ResourcesHub stats={stats} />;
+  const [stats, tiktok] = await Promise.all([loadStats(), tiktokEmbeddable()]);
+  return <ResourcesHub stats={stats} tiktok={tiktok} />;
 }

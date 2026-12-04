@@ -113,7 +113,7 @@ export function HeroModern() {
                 </svg>
               </a>
               <a
-                href="https://www.tiktok.com/@samuel_gsi?_r=1&_t=ZS-94iqxzPNKqm"
+                href="https://www.tiktok.com/@samuel..gyasi"
                 target="_blank"
                 rel="noopener noreferrer"
                 className={styles.socialIcon}

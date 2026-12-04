@@ -6,6 +6,7 @@ import { ArrowRight, BookOpen, GraduationCap, Headphones, PlayCircle, Star, type
 import { SiteFooter } from "@/components/organisms/SiteFooter";
 import { useLang, type Lang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/i18n/locale";
+import { TikTokFeed, tiktokCss } from "./TikTokFeed";
 
 type SectionStats = { count: number; latestTitle: string; latestCover: string | null } | null;
 
@@ -367,13 +368,13 @@ function SectionCard({ def, stats, galleries, lang, delay, wide }: {
   );
 }
 
-export default function ResourcesHub({ stats }: { stats: HubStats }) {
+export default function ResourcesHub({ stats, tiktok }: { stats: HubStats; tiktok: boolean }) {
   const { lang } = useLang();
 
   return (
     <>
       <div className="lib-pg">
-        <style>{css}</style>
+        <style>{css + tiktokCss}</style>
 
         <header className="lib-hero">
           <div className="lib-eyebrow lib-rise" style={{ animationDelay: ".05s" }}>
@@ -396,6 +397,8 @@ export default function ResourcesHub({ stats }: { stats: HubStats }) {
           ))}
           <SectionCard def={TRAININGS} stats={stats.trainings} galleries={0} lang={lang} delay={0.35 + CARDS.length * 0.08} wide />
         </div>
+
+        <TikTokFeed lang={lang} embeddable={tiktok} />
 
         <div className="lib-quote-strip">
           <blockquote>
