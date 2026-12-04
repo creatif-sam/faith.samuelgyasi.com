@@ -39,26 +39,55 @@ export const visionTranslations = {
       fr: "Le chemin que je parcours avec chacun",
     },
     sub: {
-      en: "Four stages of one journey: from lost and weary to raising up others.",
-      fr: "Quatre étapes d'un même chemin : de l'égarement jusqu'à relever les autres.",
+      en: "Inspired by those who came to David: they arrived distressed and discontented, and became mighty men.",
+      fr: "Inspiré de ceux qui vinrent à David : arrivés dans la détresse et le mécontentement, ils sont devenus de vaillants hommes.",
     },
     steps: [
       {
         word: { en: "Frustrated", fr: "Égarés" },
-        meaning: { en: "Weary or searching, not yet anchored in God.", fr: "Las ou en recherche, pas encore ancrés en Dieu." },
+        meaning: {
+          en: "In distress, in debt, discontented: those who came to David in the cave of Adullam.",
+          fr: "Dans la détresse, endettés, mécontents : ceux qui rejoignirent David dans la caverne d'Adullam.",
+        },
+        ref: { en: "1 Samuel 22:1–2", fr: "1 Samuel 22.1-2" },
       },
       {
         word: { en: "Followers", fr: "Engagés" },
-        meaning: { en: "Choosing to follow Christ, day after day.", fr: "Ils choisissent de suivre le Christ, jour après jour." },
+        meaning: {
+          en: "They gathered to him, and he became their captain.",
+          fr: "Ils se rassemblent auprès de lui, et il devient leur chef.",
+        },
       },
       {
         word: { en: "Fathers", fr: "Établis" },
-        meaning: { en: "Rooted and mature, caring for others.", fr: "Enracinés et mûrs, ils prennent soin des autres." },
+        meaning: {
+          en: "Shaped through the wilderness years into steady men others can lean on.",
+          fr: "Formés dans les années du désert, ils deviennent des hommes solides sur qui d'autres s'appuient.",
+        },
       },
       {
         word: { en: "Figures", fr: "Élevés" },
-        meaning: { en: "Raised up to lead and shape their world.", fr: "Élevés pour conduire et marquer leur monde." },
+        meaning: {
+          en: "They became mighty men, remembered by name.",
+          fr: "Ils sont devenus de vaillants hommes, connus par leur nom.",
+        },
+        ref: { en: "2 Samuel 23:8–39", fr: "2 Samuel 23.8-39" },
       },
+    ],
+  },
+  // Captions for the animated doodle under the journey, one per scene.
+  doodle: {
+    label: {
+      en: "Animated drawing: distressed men sitting in a cave, gathering to David, being shaped in the wilderness, and standing as mighty men.",
+      fr: "Dessin animé : des hommes accablés assis dans une caverne, qui se rassemblent auprès de David, sont formés dans le désert, puis se tiennent debout en vaillants hommes.",
+    },
+    pause: { en: "Pause animation", fr: "Mettre en pause" },
+    play: { en: "Play animation", fr: "Lire l'animation" },
+    scenes: [
+      { en: "In the cave of Adullam: distressed, in debt, discontented.", fr: "Dans la caverne d'Adullam : en détresse, endettés, mécontents." },
+      { en: "They gathered to him, and he became their captain.", fr: "Ils se rassemblent auprès de lui, et il devient leur chef." },
+      { en: "The wilderness years shaped them into men others could lean on.", fr: "Les années du désert en font des hommes sur qui d'autres s'appuient." },
+      { en: "They became mighty men.", fr: "Ils sont devenus de vaillants hommes." },
     ],
   },
 } as const;

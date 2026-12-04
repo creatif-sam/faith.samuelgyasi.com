@@ -4,6 +4,7 @@ import { SectionLabel } from "@/components/atoms/SectionLabel";
 import { ScrollReveal } from "@/components/molecules/ScrollReveal";
 import { useLang } from "@/lib/i18n";
 import { visionTranslations as t } from "@/lib/i18n/vision";
+import { JourneyDoodle } from "./JourneyDoodle";
 
 export function VisionSection() {
   const { lang } = useLang();
@@ -38,10 +39,12 @@ export function VisionSection() {
                   <span className="journey-text">
                     <span className="journey-word">{step.word[lang]}</span>
                     <span className="journey-meaning">{step.meaning[lang]}</span>
+                    {"ref" in step && <cite className="journey-ref">{step.ref[lang]}</cite>}
                   </span>
                 </li>
               ))}
             </ol>
+            <JourneyDoodle />
           </div>
         </ScrollReveal>
       </div>
