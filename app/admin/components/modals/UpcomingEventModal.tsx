@@ -158,7 +158,7 @@ export default function UpcomingEventModal({ event, onClose, onSave, db }: Upcom
               ) : flyerUrl ? (
                 <><img src={flyerUrl} alt="flyer" className="w-12 h-16 object-cover rounded" /><span className="text-white/50 text-xs truncate max-w-[260px]">{flyerUrl.split("/").pop()}</span><button type="button" className="ml-auto text-red-400 text-xs hover:text-red-300" onClick={(e) => { e.preventDefault(); setFlyerUrl(""); }}>Remove</button></>
               ) : (
-                <span className="text-white/30 text-sm">Click to upload event flyer…</span>
+                <span className="text-white/30 text-sm">Click to upload event flyer… (without one, your logo is shown)</span>
               )}
             </label>
           </div>

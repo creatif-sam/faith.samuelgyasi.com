@@ -44,13 +44,14 @@ export function EventCard({ item, delay = 0, variant = "card", linkToDetail = tr
   const wrap = (node: React.ReactNode, className: string, label?: string) =>
     linkToDetail ? <Link href={href} className={className} aria-label={label}>{node}</Link> : <div className={className}>{node}</div>;
 
-  const flyer = item.flyer_url && wrap(
+  // Events without a flyer show the logo instead.
+  const flyer = wrap(
     <>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={item.flyer_url}
+        src={item.flyer_url || "/logo-full.svg"}
         alt=""
-        className="up-card-flyer-img"
+        className={`up-card-flyer-img${item.flyer_url ? "" : " up-card-flyer-img--logo"}`}
         loading={eager ? "eager" : "lazy"}
         decoding="async"
         {...(eager ? { fetchPriority: "high" as const } : {})}

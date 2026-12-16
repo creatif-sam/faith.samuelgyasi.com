@@ -56,12 +56,10 @@ export function NextEventStrip({ events }: { events: NextEventCandidate[] }) {
   return (
     <section className="ne-strip" aria-labelledby="ne-title">
       <div className="ne-inner">
-        {next.flyer_url && (
-          <Link href={href} className="ne-flyer" tabIndex={-1} aria-hidden>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={next.flyer_url} alt="" loading="lazy" decoding="async" />
-          </Link>
-        )}
+        <Link href={href} className={`ne-flyer${next.flyer_url ? "" : " ne-flyer--logo"}`} tabIndex={-1} aria-hidden>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={next.flyer_url || "/logo-mark.svg"} alt="" loading="lazy" decoding="async" />
+        </Link>
 
         <div className="ne-main">
           <p className="ne-label">

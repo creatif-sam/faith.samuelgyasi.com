@@ -29,6 +29,9 @@ export const upcomingRefreshStyles = `
 
 /* ── CARD TEXT: bigger and easier to read ── */
 .up-card-flyer { display: block; }
+/* no flyer: the logo, whole and centred on a soft tint */
+.up-card-flyer:has(.up-card-flyer-img--logo) { background: rgba(84,108,250,.1); }
+.up-card-flyer-img--logo { object-fit: contain; padding: 20%; }
 .up-card-date { font-size: 12.5px; color: rgba(245,243,239,.66); }
 .up-card-format { font-size: 10px; letter-spacing: .12em; white-space: nowrap; }
 .up-card-format--online { color: #86efac; }
@@ -67,7 +70,6 @@ export const upcomingRefreshStyles = `
 /* ── NEXT UP + ALSO COMING UP: flyer beside the details ── */
 .up-cards--side { grid-template-columns: 1fr; gap: 20px; }
 .up-card--side { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); }
-.up-card--side:not(:has(.up-card-flyer)) { grid-template-columns: minmax(0, 1fr); }
 .up-card--side:hover { transform: none; }
 .up-card--side .up-card-body-wrap { padding: 30px 34px; align-self: center; }
 .up-card--feature {

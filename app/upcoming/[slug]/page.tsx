@@ -13,7 +13,8 @@ interface Props {
   params: Promise<{ slug: string }>;
 }
 
-const FALLBACK_IMAGE = "/photo-hero.png";
+/** The logo, for events without a flyer (shown when the link is shared). */
+const FALLBACK_IMAGE = "/event-default.png";
 
 const EVENT_COLUMNS =
   "id,title,description,date_text,event_date,location,tag,category,format,needs_registration,join_url,facebook_url,host_name,host_url,flyer_url,recording_signup";
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!event) return { title: "Event Not Found" };
 
   const description = event.description ?? undefined;
-  // Always set an explicit image (the flyer, or the site default) rather than
+  // Always set an explicit image (the flyer, or the logo) rather than
   // relying on Next.js to inherit the root layout's openGraph.images — that
   // inheritance behavior isn't guaranteed once a page defines its own
   // openGraph object, so this must be explicit for the flyer to actually win.
