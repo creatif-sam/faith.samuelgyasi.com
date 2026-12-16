@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
+import { RemoteImage } from "@/components/atoms/RemoteImage";
 import { useLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/i18n/locale";
 import {
@@ -12,7 +13,7 @@ import { upcomingTranslations as ut } from "@/app/upcoming/translations";
 
 export type NextEventCandidate = Pick<
   UpcomingEvent,
-  "id" | "title" | "date_text" | "event_date" | "location" | "format" | "needs_registration" | "flyer_url"
+  "id" | "slug" | "title" | "date_text" | "event_date" | "location" | "format" | "needs_registration" | "flyer_url"
 >;
 
 const time = (e: NextEventCandidate) => (e.event_date ? parseEventDate(e.event_date).getTime() : Infinity);
@@ -57,8 +58,7 @@ export function NextEventStrip({ events }: { events: NextEventCandidate[] }) {
     <section className="ne-strip" aria-labelledby="ne-title">
       <div className="ne-inner">
         <Link href={href} className={`ne-flyer${next.flyer_url ? "" : " ne-flyer--logo"}`} tabIndex={-1} aria-hidden>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={next.flyer_url || "/logo-mark.svg"} alt="" loading="lazy" decoding="async" />
+          <RemoteImage src={next.flyer_url || "/logo-mark.svg"} sizes="92px" />
         </Link>
 
         <div className="ne-main">

@@ -10,6 +10,7 @@ import { Countdown } from "./Countdown";
 import { ShareEventButton } from "./ShareEventButton";
 import { AddToCalendarButton } from "./AddToCalendarButton";
 import { useLang } from "@/lib/i18n";
+import { RemoteImage } from "@/components/atoms/RemoteImage";
 import { upcomingTranslations as t } from "../translations";
 
 /**
@@ -47,14 +48,11 @@ export function EventCard({ item, delay = 0, variant = "card", linkToDetail = tr
   // Events without a flyer show the logo instead.
   const flyer = wrap(
     <>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <RemoteImage
         src={item.flyer_url || "/logo-full.svg"}
-        alt=""
         className={`up-card-flyer-img${item.flyer_url ? "" : " up-card-flyer-img--logo"}`}
-        loading={eager ? "eager" : "lazy"}
-        decoding="async"
-        {...(eager ? { fetchPriority: "high" as const } : {})}
+        sizes={past ? "(max-width: 900px) 50vw, 320px" : "(max-width: 760px) 100vw, 440px"}
+        eager={eager}
       />
       {over && <span className="up-card-past-badge">{t.card.pastBadge[lang]}</span>}
     </>,
@@ -148,7 +146,7 @@ export function EventCard({ item, delay = 0, variant = "card", linkToDetail = tr
                 Facebook
               </a>
             )}
-            <ShareEventButton title={item.title} />
+            <ShareEventButton title={item.title} slug={item.slug} />
           </div>
 
           <div className="up-card-foot">

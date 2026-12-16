@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  Bell, CalendarCheck, ChevronRight, ExternalLink, FileText, Heart, LayoutDashboard, LogOut, Mail, Menu,
+  Bell, CalendarCheck, ChevronRight, ExternalLink, FileText, Heart, Inbox, LayoutDashboard, LogOut, Mail, Menu,
   MessageCircle, MessageSquare, MessageSquarePlus, Moon, Search, Sun, UserPlus, X,
 } from "lucide-react";
 import { NAV_BY_ID, NAV_SORTED } from "./constants";
@@ -50,6 +50,7 @@ function notifMeta(kind: string): { tab: Tab | null; Icon: React.ComponentType<{
   if (k.includes("prayer")) return { tab: "prayer-submissions", Icon: Heart };
   if (k.includes("comment")) return { tab: "comments", Icon: MessageCircle };
   if (k.includes("feedback")) return { tab: "feedback", Icon: MessageSquarePlus };
+  if (k.includes("reserv") || k.includes("notify")) return { tab: "requests", Icon: Inbox };
   if (k.includes("registr") || k.includes("event")) return { tab: "event-registrations", Icon: CalendarCheck };
   if (k.includes("inbound") || k.includes("email") || k.includes("mail")) return { tab: "mail", Icon: Mail };
   if (k.includes("message") || k.includes("contact")) return { tab: "messages", Icon: MessageSquare };

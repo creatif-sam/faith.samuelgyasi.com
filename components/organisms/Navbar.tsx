@@ -10,9 +10,10 @@ import { AccountLinks, AccountMenu, useAccount } from "@/components/account-menu
 import { useLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/i18n/locale";
 import { navTranslations as t } from "@/lib/i18n/nav";
+import type { ResourceSection } from "@/lib/resourceSections";
 import { BookOpen, ChevronDown, GraduationCap, Headphones, PlayCircle, Star } from "lucide-react";
 
-export function Navbar({ signedInHint = false }: { signedInHint?: boolean }) {
+export function Navbar({ signedInHint = false, sections }: { signedInHint?: boolean; sections: ResourceSection[] }) {
   const [open, setOpen]         = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pathname                = usePathname();
@@ -29,14 +30,14 @@ export function Navbar({ signedInHint = false }: { signedInHint?: boolean }) {
   ].map((l) => ({ ...l, href: localizedHref(lang, l.path) }));
 
   // The pages under Resources, offered as a dropdown (desktop) and as
-  // indented links under Resources (phone menu).
+  // indented links under Resources (phone menu). Empty pages are left out.
   const resourceLinks = [
     { path: "/resources/ebooks",  icon: BookOpen,   label: t.ebooks[lang],  hint: t.ebooksHint[lang]  },
     { path: "/resources/reviews", icon: Star,       label: t.reviews[lang], hint: t.reviewsHint[lang] },
     { path: "/resources/audio",   icon: Headphones, label: t.audio[lang],   hint: t.audioHint[lang]   },
     { path: "/resources/visual",  icon: PlayCircle, label: t.visual[lang],  hint: t.visualHint[lang]  },
     { path: "/resources/trainings", icon: GraduationCap, label: t.trainings[lang], hint: t.trainingsHint[lang] },
-  ].map((l) => ({ ...l, href: localizedHref(lang, l.path) }));
+  ].filter((l) => (sections as string[]).includes(l.path.split("/").pop()!)).map((l) => ({ ...l, href: localizedHref(lang, l.path) }));
 
   const [resOpen, setResOpen] = useState(false);
   const resRef   = useRef<HTMLLIElement>(null);
@@ -89,7 +90,7 @@ export function Navbar({ signedInHint = false }: { signedInHint?: boolean }) {
 
         {/* Desktop links */}
         <ul className="nav-links nav-desktop nav-modern-links">
-          {navLinks.map((l) => l.path === "/resources" ? (
+          {navLinks.map((l) => l.path === "/resources" && resourceLinks.length > 0 ? (
             <li
               key={l.path}
               ref={resRef}
@@ -188,7 +189,7 @@ export function Navbar({ signedInHint = false }: { signedInHint?: boolean }) {
             {navLinks.map((l, i) => (
               <li key={l.href} style={{ "--i": i } as React.CSSProperties}>
                 <Link href={l.href} onClick={close}>{l.label}</Link>
-                {l.path === "/resources" && (
+                {l.path === "/resources" && resourceLinks.length > 0 && (
                   <ul className="nd-sublinks">
                     {resourceLinks.map((r) => (
                       <li key={r.path}>

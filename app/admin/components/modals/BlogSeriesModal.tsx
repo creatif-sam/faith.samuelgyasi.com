@@ -3,6 +3,7 @@ import { X, Upload, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { TW, slugify } from "../constants";
+import { shrinkImage } from "@/lib/shrinkImage";
 import { BlogSeries } from "../types";
 import { createClient } from "@/lib/supabase/client";
 
@@ -27,9 +28,11 @@ export default function BlogSeriesModal({ series, onClose, onSave, db }: BlogSer
   const [uploading,      setUploading]      = useState(false);
 
   async function uploadSeriesImage(file: File): Promise<string | null> {
-    const ext = file.name.split(".").pop();
-    const filename = `series/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-    const { error } = await db.storage.from("blog-images").upload(filename, file, { upsert: true });
+    let photo;
+    try { photo = await shrinkImage(file); }
+    catch { toast.error("This photo can't be opened. Use a JPG, PNG or WebP."); return null; }
+    const filename = `series/${Date.now()}-${Math.random().toString(36).slice(2)}.${photo.ext}`;
+    const { error } = await db.storage.from("blog-images").upload(filename, photo.blob, { upsert: true, contentType: photo.blob.type });
     if (error) { 
       toast.error(`Upload failed: ${error.message}`); 
       return null; 
@@ -45,12 +48,6 @@ export default function BlogSeriesModal({ series, onClose, onSave, db }: BlogSer
     // Validate file type
     if (!file.type.startsWith("image/")) {
       toast.error("Please upload an image file");
-      return;
-    }
-    
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image must be smaller than 5MB");
       return;
     }
     

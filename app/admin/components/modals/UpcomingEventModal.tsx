@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { TW } from "../constants";
+import { shrinkImage } from "@/lib/shrinkImage";
 import { UpcomingEvent } from "../types";
 import { createClient } from "@/lib/supabase/client";
 
@@ -38,10 +39,12 @@ export default function UpcomingEventModal({ event, onClose, onSave, db }: Upcom
   const FMT_LABELS = { online: "Online", "in-person": "In Person", both: "Online + In Person" };
 
   async function uploadFlyer(file: File) {
-    const ext = file.name.split(".").pop();
-    const filename = `flyers/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
     setUploading(true);
-    const { error } = await db.storage.from("event-flyers").upload(filename, file, { upsert: true });
+    let photo;
+    try { photo = await shrinkImage(file); }
+    catch { setUploading(false); toast.error("This flyer can't be opened. Use a JPG, PNG or WebP."); return; }
+    const filename = `flyers/${Date.now()}-${Math.random().toString(36).slice(2)}.${photo.ext}`;
+    const { error } = await db.storage.from("event-flyers").upload(filename, photo.blob, { upsert: true, contentType: photo.blob.type });
     setUploading(false);
     if (error) { toast.error("Flyer upload failed: " + error.message); return; }
     const { data } = db.storage.from("event-flyers").getPublicUrl(filename);

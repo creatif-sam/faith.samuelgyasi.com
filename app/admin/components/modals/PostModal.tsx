@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { TW, CATEGORIES, slugify } from "../constants";
+import { shrinkImage } from "@/lib/shrinkImage";
 import type { DefaultCategory } from "../constants";
 import { BlogPost, BlogSeries, BlogTag } from "../types";
 import { createClient } from "@/lib/supabase/client";
@@ -76,9 +77,11 @@ export default function PostModal({ post, onClose, onSave, db }: PostModalProps)
   }
 
   async function uploadImage(file: File, folder: string): Promise<string | null> {
-    const ext = file.name.split(".").pop();
-    const filename = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-    const { error } = await db.storage.from("blog-images").upload(filename, file, { upsert: true });
+    let photo;
+    try { photo = await shrinkImage(file); }
+    catch { toast.error("This photo can't be opened. Use a JPG, PNG or WebP."); return null; }
+    const filename = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}.${photo.ext}`;
+    const { error } = await db.storage.from("blog-images").upload(filename, photo.blob, { upsert: true, contentType: photo.blob.type });
     if (error) { toast.error(`Upload failed: ${error.message}`); return null; }
     const { data } = db.storage.from("blog-images").getPublicUrl(filename);
     return data.publicUrl;

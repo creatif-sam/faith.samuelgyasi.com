@@ -6,27 +6,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ArrowDown, ArrowUp, Eye, EyeOff, ImagePlus, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { shrinkImage } from "@/lib/shrinkImage";
 import { MAX_HERO_SLIDES, type HeroSlideRow } from "@/components/hero/slides";
 import { TW } from "../constants";
 
 const BUCKET = "hero-images";
-const MAX_EDGE = 2400;
+const MAX_WIDTH = 2400;
 const ACCEPT = "image/jpeg,image/png,image/webp";
-
-/** Phone photos can be 10 MB+; shrink them in the browser before uploading. */
-async function prepare(file: File): Promise<{ blob: Blob; width: number; height: number }> {
-  const bmp = await createImageBitmap(file);
-  const { width, height } = bmp;
-  const scale = Math.min(1, MAX_EDGE / Math.max(width, height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(width * scale);
-  canvas.height = Math.round(height * scale);
-  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-  bmp.close();
-  const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/jpeg", 0.86));
-  if (!blob) throw new Error("Could not process the photo");
-  return { blob, width, height };
-}
 
 /** The file's path in our bucket, or null for the photos that ship with the site. */
 const storagePath = (url: string) => url.split(`/${BUCKET}/`)[1] ?? null;
@@ -53,7 +39,7 @@ export default function HeroPhotosTab({ db, ask }: {
   const upload = async (file: File): Promise<string | null> => {
     let photo;
     try {
-      photo = await prepare(file);
+      photo = await shrinkImage(file, MAX_WIDTH);
     } catch {
       toast.error(`${file.name} can't be opened. Use a JPG, PNG or WebP photo.`);
       return null;
@@ -160,7 +146,7 @@ export default function HeroPhotosTab({ db, ask }: {
       {status === "error" && <p className={TW.empty}>The photos could not be loaded. Refresh the page to try again.</p>}
       {status === "missing" && (
         <p className={TW.empty}>
-          This needs one setup step: run supabase/migrations/20261216_hero_slides.sql in the Supabase SQL editor.
+          The hero_slides table is missing from the database, so photos can&apos;t be managed here.
         </p>
       )}
 

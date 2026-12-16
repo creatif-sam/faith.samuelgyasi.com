@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { resolveLocale, pageAlternates } from "@/lib/seo";
-import type { UpcomingEvent } from "./components/types";
+import { withSlugs } from "./components/slug";
 import UpcomingListClient from "./UpcomingListClient";
 
 export const dynamic = "force-dynamic";
@@ -27,9 +27,9 @@ export default async function UpcomingPage() {
   const { data: events } = await supabase
     .from("upcoming_events")
     .select(
-      "id,title,description,date_text,event_date,location,tag,category,format,needs_registration,join_url,facebook_url,host_name,host_url,flyer_url,recording_signup"
+      "id,title,description,date_text,event_date,location,tag,category,format,needs_registration,join_url,facebook_url,host_name,host_url,flyer_url,recording_signup,created_at"
     )
     .eq("published", true);
 
-  return <UpcomingListClient initialEvents={(events as UpcomingEvent[]) ?? []} />;
+  return <UpcomingListClient initialEvents={withSlugs(events ?? [])} />;
 }

@@ -32,7 +32,8 @@ export function isBotSubmission(
   if (!renderedAt || Number.isNaN(renderedAt)) return true;
 
   const elapsed = Date.now() - renderedAt;
-  if (elapsed < minFillTimeMs) return true;
+  // Negative means the visitor's clock runs ahead of ours, not that they were fast.
+  if (elapsed >= 0 && elapsed < minFillTimeMs) return true;
 
   return false;
 }

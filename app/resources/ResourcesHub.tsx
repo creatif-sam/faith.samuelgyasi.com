@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, GraduationCap, Headphones, PlayCircle, Star, type LucideIcon } from "lucide-react";
 import { SiteFooter } from "@/components/organisms/SiteFooter";
 import { useLang, type Lang } from "@/lib/i18n";
+import type { ResourceSection } from "@/lib/resourceSections";
 import { localizedHref } from "@/lib/i18n/locale";
 import { TikTokFeed, tiktokCss } from "./TikTokFeed";
 
@@ -368,8 +369,11 @@ function SectionCard({ def, stats, galleries, lang, delay, wide }: {
   );
 }
 
-export default function ResourcesHub({ stats, tiktok }: { stats: HubStats; tiktok: boolean }) {
+export default function ResourcesHub({ stats, tiktok, sections }: { stats: HubStats; tiktok: boolean; sections: ResourceSection[] }) {
   const { lang } = useLang();
+  // Sections with nothing published yet are left out.
+  const hasContent = (def: CardDef) => (sections as string[]).includes(def.href.split("/").pop()!);
+  const cards = CARDS.filter(hasContent);
 
   return (
     <>
@@ -392,10 +396,12 @@ export default function ResourcesHub({ stats, tiktok }: { stats: HubStats; tikto
         </header>
 
         <div className="lib-sections">
-          {CARDS.map((def, i) => (
+          {cards.map((def, i) => (
             <SectionCard key={def.key} def={def} stats={stats[def.key]} galleries={stats.galleries} lang={lang} delay={0.35 + i * 0.08} />
           ))}
-          <SectionCard def={TRAININGS} stats={stats.trainings} galleries={0} lang={lang} delay={0.35 + CARDS.length * 0.08} wide />
+          {hasContent(TRAININGS) && (
+            <SectionCard def={TRAININGS} stats={stats.trainings} galleries={0} lang={lang} delay={0.35 + cards.length * 0.08} wide />
+          )}
         </div>
 
         <TikTokFeed lang={lang} embeddable={tiktok} />

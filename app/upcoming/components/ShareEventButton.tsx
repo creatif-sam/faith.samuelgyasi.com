@@ -6,19 +6,19 @@ import { toast } from "sonner";
 import { useLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/i18n/locale";
 import { upcomingTranslations as t } from "../translations";
-import { slugify } from "./slug";
 
 interface ShareEventButtonProps {
   title: string;
+  slug: string;
   className?: string;
 }
 
-export function ShareEventButton({ title, className }: ShareEventButtonProps) {
+export function ShareEventButton({ title, slug, className }: ShareEventButtonProps) {
   const { lang } = useLang();
   const [copied, setCopied] = useState(false);
 
   async function handleShare() {
-    const url = `${window.location.origin}${localizedHref(lang, `/upcoming/${slugify(title)}`)}`;
+    const url = `${window.location.origin}${localizedHref(lang, `/upcoming/${slug}`)}`;
 
     if (typeof navigator.share === "function") {
       try {

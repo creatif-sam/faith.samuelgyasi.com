@@ -1,9 +1,10 @@
 import type { Lang } from "@/lib/i18n/types";
 import { localizedHref } from "@/lib/i18n/locale";
-import { slugify } from "./slug";
 
 export interface UpcomingEvent {
   id: string;
+  /** The last part of the event's link, from withSlugs(). */
+  slug: string;
   title: string;
   description: string | null;
   date_text: string | null;
@@ -60,5 +61,5 @@ export function formatLabel(format: string, lang: Lang): string {
 }
 
 export function eventHref(ev: UpcomingEvent, lang: Lang): string {
-  return localizedHref(lang, `/upcoming/${slugify(ev.title)}`);
+  return localizedHref(lang, `/upcoming/${ev.slug}`);
 }

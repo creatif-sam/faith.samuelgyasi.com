@@ -1,6 +1,7 @@
 ﻿import { createAnonClient } from "@/lib/supabase/anon";
 import ResourcesHub, { type HubStats } from "./ResourcesHub";
 import { TIKTOK_PROFILE } from "./tiktok";
+import { getFilledResourceSections } from "@/lib/resourceSections";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +65,6 @@ async function tiktokEmbeddable(): Promise<boolean> {
 }
 
 export default async function ResourcesPage() {
-  const [stats, tiktok] = await Promise.all([loadStats(), tiktokEmbeddable()]);
-  return <ResourcesHub stats={stats} tiktok={tiktok} />;
+  const [stats, tiktok, sections] = await Promise.all([loadStats(), tiktokEmbeddable(), getFilledResourceSections()]);
+  return <ResourcesHub stats={stats} tiktok={tiktok} sections={sections} />;
 }

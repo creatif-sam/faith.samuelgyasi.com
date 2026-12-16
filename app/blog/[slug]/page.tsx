@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
@@ -12,6 +12,9 @@ export const dynamic = "force-dynamic";
 interface Props {
   params: Promise<{ slug: string }>;
 }
+
+/** Posts whose link was corrected: old slug → new slug. */
+const RENAMED: Record<string, string> = { "exellence-as-a-skill": "excellence-as-a-skill" };
 
 const RELATED_FIELDS = "id,title,title_fr,slug,category,excerpt,excerpt_fr,read_time_minutes,created_at,featured_image_url";
 
@@ -67,6 +70,7 @@ export default async function FaithBlogPostPage({ params }: Props) {
   const { slug } = await params;
   const locale = resolveLocale((await headers()).get("x-locale"));
   const post = await getPost(slug);
+  if (!post && RENAMED[slug]) permanentRedirect(`/${locale}/blog/${RENAMED[slug]}`);
   if (!post) notFound();
   const supabase = await createClient();
 

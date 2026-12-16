@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { X, CheckCircle2 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { submitForm } from "@/lib/submitForm";
 import { toast } from "sonner";
 import { type UpcomingEvent } from "./types";
 import { useLang } from "@/lib/i18n";
@@ -36,17 +36,15 @@ export function RegisterModal({ event, onClose }: RegisterModalProps) {
       return;
     }
     setBusy(true);
-    const db = createClient();
-    const { error } = await db.from("event_registrations").insert({
+    const ok = await submitForm("attendance", {
       event_id: event.id,
-      type: "attendance",
       name: name.trim() || null,
-      email: email.trim().toLowerCase(),
+      email: email.trim(),
       phone: phone.trim() || null,
       message: msg.trim() || null,
-    });
+    }, honeypot.inputRef.current?.value);
     setBusy(false);
-    if (error) {
+    if (!ok) {
       toast.error(t.errFail[lang]);
       return;
     }

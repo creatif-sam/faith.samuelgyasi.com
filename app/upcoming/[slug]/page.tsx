@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import type { UpcomingEvent } from "../components/types";
-import { slugify } from "../components/slug";
+import { withSlugs } from "../components/slug";
 import { EventDetailClient } from "./EventDetailClient";
 import { resolveLocale, pageAlternates, SITE_URL } from "@/lib/seo";
 
@@ -17,7 +17,7 @@ interface Props {
 const FALLBACK_IMAGE = "/event-default.png";
 
 const EVENT_COLUMNS =
-  "id,title,description,date_text,event_date,location,tag,category,format,needs_registration,join_url,facebook_url,host_name,host_url,flyer_url,recording_signup";
+  "id,title,description,date_text,event_date,location,tag,category,format,needs_registration,join_url,facebook_url,host_name,host_url,flyer_url,recording_signup,created_at";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -25,10 +25,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const supabase = await createClient();
   const { data: events } = await supabase
     .from("upcoming_events")
-    .select("title, description, flyer_url")
+    .select("id, title, description, flyer_url, event_date, created_at")
     .eq("published", true);
 
-  const event = (events ?? []).find((e) => slugify(e.title) === slug);
+  const event = withSlugs(events ?? []).find((e) => e.slug === slug);
 
   if (!event) return { title: "Event Not Found" };
 
@@ -65,11 +65,12 @@ export default async function UpcomingEventPage({ params }: Props) {
     .select(EVENT_COLUMNS)
     .eq("published", true);
 
-  const event = (events ?? []).find((e) => slugify(e.title) === slug);
+  const all = withSlugs(events ?? []);
+  const event = all.find((e) => e.slug === slug);
 
   if (!event) notFound();
 
-  const otherEvents = (events ?? []).filter((e) => e.id !== event.id);
+  const otherEvents = all.filter((e) => e.id !== event.id);
 
   const jsonLd = {
     "@context": "https://schema.org",

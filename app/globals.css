@@ -2394,7 +2394,7 @@ body {
 .dark .lb-card { background: #1c1a18; border-color: rgba(245,243,239,.08); }
 .dark .lb-card:hover { border-color: rgba(123,143,252,.35); box-shadow: 0 14px 40px rgba(0,0,0,.4); }
 /* covers are illustrations with a title drawn at the top, so keep the top in view */
-.lb-cover { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: #3d54e0; }
+.lb-cover { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; background: #3d54e0; }
 .lb-cover img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; transition: transform .5s; }
 .lb-card:hover .lb-cover img { transform: scale(1.03); }
 .lb-body { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 24px 26px 24px; }
@@ -2464,7 +2464,7 @@ body {
   max-width: 1280px; margin: 0 auto; padding: 22px 6%;
   display: flex; align-items: center; gap: 24px;
 }
-.ne-flyer { flex: none; width: 92px; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,.06); }
+.ne-flyer { position: relative; flex: none; width: 92px; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,.06); }
 .ne-flyer img { width: 100%; height: 100%; object-fit: cover; display: block; }
 /* no flyer: the logo */
 .ne-flyer--logo { aspect-ratio: 1; background: rgba(84,108,250,.1); }

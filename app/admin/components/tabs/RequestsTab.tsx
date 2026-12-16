@@ -44,7 +44,7 @@ export default function RequestsTab({ db, ask }: {
       db.from("reservation_requests").select("*").order("created_at", { ascending: false }),
       db.from("notify_requests").select("*").order("created_at", { ascending: false }),
     ]);
-    // PGRST205: the table doesn't exist yet (the SQL hasn't been run).
+    // PGRST205: the table doesn't exist.
     setMissing([r.error, n.error].some((e) => e?.code === "PGRST205"));
     if (r.error && r.error.code !== "PGRST205") toast.error("Could not load reservation requests");
     if (n.error && n.error.code !== "PGRST205") toast.error("Could not load notify sign-ups");
@@ -97,7 +97,7 @@ export default function RequestsTab({ db, ask }: {
         <p className={TW.empty}>Loading…</p>
       ) : missing ? (
         <p className={TW.empty}>
-          These tables aren&apos;t in the database yet. Run supabase/migrations/20261204_fix_forms_and_page_rows.sql in the Supabase SQL editor.
+          The reservation_requests or notify_requests table is missing from the database.
         </p>
       ) : view === "reservations" ? (
         reservations.length === 0 ? <p className={TW.empty}>No reservation requests yet.</p> : (

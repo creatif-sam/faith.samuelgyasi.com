@@ -11,6 +11,7 @@ import { AnnouncementBar } from "@/components/organisms/AnnouncementBar";
 import { AnnouncementPopup } from "@/components/organisms/AnnouncementPopup";
 import { FeedbackWidget } from "@/components/organisms/FeedbackWidget";
 import { resolveLocale, pageAlternates, SITE_URL } from "@/lib/seo";
+import { getFilledResourceSections } from "@/lib/resourceSections";
 
 const playfair = Playfair_Display({
   variable: "--font-playfair",
@@ -28,14 +29,21 @@ const ubuntu = Ubuntu({
 export async function generateMetadata(): Promise<Metadata> {
   const lang = resolveLocale((await headers()).get("x-locale"));
 
+  const fr = lang === "fr";
+  const title = fr ? "Foi — Samuel Kobina Gyasi" : "Faith — Samuel Kobina Gyasi";
+  const shareText = fr
+    ? "Des réflexions bilingues sur la foi, les Écritures et le chemin sacré de la confiance en Dieu."
+    : "Bilingual reflections on faith, scripture, and the sacred journey of trusting God.";
+
   return {
     metadataBase: new URL(SITE_URL),
     title: {
-      default: "Faith — Samuel Kobina Gyasi",
+      default: title,
       template: "%s | Samuel Kobina Gyasi",
     },
-    description:
-      "A bilingual (EN/FR) space of faith, scripture, and sacred conviction. Samuel Kobina Gyasi — anchored in the Word, walking in purpose.",
+    description: fr
+      ? "Un espace bilingue (FR/EN) de foi, d'Écritures et de conviction. Samuel Kobina Gyasi — ancré dans la Parole, marchant avec un but."
+      : "A bilingual (EN/FR) space of faith, scripture, and sacred conviction. Samuel Kobina Gyasi — anchored in the Word, walking in purpose.",
     keywords: [
       "Samuel Gyasi faith",
       "Samuel Kobina Gyasi",
@@ -57,10 +65,9 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "profile",
       locale: lang === "fr" ? "fr_FR" : "en_US",
       url: `${SITE_URL}/${lang}`,
-      siteName: "Samuel Kobina Gyasi — Faith",
-      title: "Faith — Samuel Kobina Gyasi",
-      description:
-        "Bilingual reflections on faith, scripture, and the sacred journey of trusting God.",
+      siteName: fr ? "Samuel Kobina Gyasi — Foi" : "Samuel Kobina Gyasi — Faith",
+      title,
+      description: shareText,
       images: [
         {
           url: "/photo-hero.png",
@@ -74,8 +81,8 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     twitter: {
       card: "summary_large_image",
-      title: "Faith — Samuel Kobina Gyasi",
-      description: "Bilingual reflections on faith, scripture, and the sacred journey of trusting God.",
+      title,
+      description: shareText,
       images: ["/photo-hero.png"],
       creator: "@samuel_gsi",
     },
@@ -152,6 +159,8 @@ export default async function RootLayout({
   // account button instead of flashing "Sign in" for signed-in visitors.
   const signedInHint = (await cookies()).getAll().some((c) => /^sb-.+-auth-token(\.\d+)?$/.test(c.name));
 
+  const sections = await getFilledResourceSections();
+
   return (
     <html lang={lang} suppressHydrationWarning>
       <head>
@@ -166,7 +175,7 @@ export default async function RootLayout({
         <Providers initialLang={lang}>
           <Analytics />
           <AnnouncementBar />
-          <NavWrapper signedInHint={signedInHint} />
+          <NavWrapper signedInHint={signedInHint} sections={sections} />
           {children}
           <FeedbackWidget />
           <CookieBanner />

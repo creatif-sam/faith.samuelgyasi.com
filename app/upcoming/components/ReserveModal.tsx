@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { X, CheckCircle2, Zap, GraduationCap, Feather, Mic } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { submitForm } from "@/lib/submitForm";
 import { useLang } from "@/lib/i18n";
 import { upcomingTranslations as ut } from "../translations";
 import { HoneypotField } from "@/components/HoneypotField";
@@ -44,21 +44,15 @@ export function ReserveModal({ onClose }: ReserveModalProps) {
     }
     setBusy(true);
     setErr("");
-    try {
-      const db = createClient();
-      const { error } = await db.from("reservation_requests").insert({
-        type:    type,
-        name:    name.trim()    || null,
-        email:   email.trim().toLowerCase(),
-        message: message.trim() || null,
-      });
-      if (error) throw error;
-      setDone(true);
-    } catch {
-      setErr(t.errGeneric[lang]);
-    } finally {
-      setBusy(false);
-    }
+    const ok = await submitForm("reservation", {
+      type,
+      name: name.trim() || null,
+      email: email.trim(),
+      message: message.trim() || null,
+    }, honeypot.inputRef.current?.value);
+    setBusy(false);
+    if (ok) setDone(true);
+    else setErr(t.errGeneric[lang]);
   }
 
   return (

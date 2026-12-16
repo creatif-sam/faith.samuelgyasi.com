@@ -4,7 +4,6 @@ import { CalendarPlus } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { upcomingTranslations as t } from "../translations";
 import { type UpcomingEvent } from "./types";
-import { slugify } from "./slug";
 
 // Text values in an .ics file escape \ ; , and newlines.
 const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
@@ -19,7 +18,7 @@ export function AddToCalendarButton({ event }: { event: UpcomingEvent }) {
     const [y, m, d] = event.event_date!.split("-").map(Number);
     const start = new Date(y, m - 1, d);
     const end = new Date(y, m - 1, d + 1);
-    const url = `${window.location.origin}/upcoming/${slugify(event.title)}`;
+    const url = `${window.location.origin}/upcoming/${event.slug}`;
     const desc = [event.description, event.join_url ? `Join: ${event.join_url}` : null, url].filter(Boolean).join("\n\n");
     const ics = [
       "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//samuelgyasi.com//Upcoming//EN", "CALSCALE:GREGORIAN",
@@ -37,7 +36,7 @@ export function AddToCalendarButton({ event }: { event: UpcomingEvent }) {
     const href = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = href;
-    a.download = `${slugify(event.title) || "event"}.ics`;
+    a.download = `${event.slug}.ics`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(href), 1000);
   }

@@ -2,7 +2,8 @@ import type { MetadataRoute } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { SUPPORTED_LOCALES } from "@/lib/i18n/locale";
 import { SITE_URL } from "@/lib/seo";
-import { slugify } from "@/app/upcoming/components/slug";
+import { withSlugs } from "@/app/upcoming/components/slug";
+import { getFilledResourceSections } from "@/lib/resourceSections";
 
 const STATIC_PATHS: Array<{ path: string; changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"]; priority: number }> = [
   { path: "", changeFrequency: "monthly", priority: 1 },
@@ -31,18 +32,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { data: events },
     { data: libraryItems },
     { data: faithTests },
+    filled,
   ] = await Promise.all([
     supabase.from("blog_posts").select("slug, created_at").eq("published", true),
-    supabase.from("upcoming_events").select("id, title, event_date").eq("published", true),
+    supabase.from("upcoming_events").select("id, title, event_date, created_at").eq("published", true),
     supabase.from("library_items").select("id, created_at").eq("published", true),
     supabase.from("faith_tests").select("slug, created_at").eq("published", true),
+    getFilledResourceSections(),
   ]);
+
+  // Leave out resource pages that are still empty.
+  const staticPaths = STATIC_PATHS.filter(({ path }) => {
+    const section = path.split("/resources/")[1];
+    return !section || (filled as string[]).includes(section);
+  });
 
   const languages = (path: string) =>
     Object.fromEntries(SUPPORTED_LOCALES.map((l) => [l, `${siteUrl}/${l}${path}`]));
 
   const staticRoutes: MetadataRoute.Sitemap = SUPPORTED_LOCALES.flatMap((locale) =>
-    STATIC_PATHS.map(({ path, changeFrequency, priority }) => ({
+    staticPaths.map(({ path, changeFrequency, priority }) => ({
       url: `${siteUrl}/${locale}${path}`,
       lastModified: new Date(),
       changeFrequency,
@@ -62,8 +71,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   );
 
   const eventRoutes: MetadataRoute.Sitemap = SUPPORTED_LOCALES.flatMap((locale) =>
-    (events ?? []).map((event) => {
-      const slug = slugify(event.title);
+    withSlugs(events ?? []).map((event) => {
+      const slug = event.slug;
       return {
         url: `${siteUrl}/${locale}/upcoming/${slug}`,
         lastModified: event.event_date ? new Date(event.event_date) : new Date(),

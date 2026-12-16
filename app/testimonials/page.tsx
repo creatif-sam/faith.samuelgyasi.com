@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = resolveLocale((await headers()).get("x-locale"));
-  const title = "Testimonials";
+  const title = lang === "fr" ? "Témoignages" : "Testimonials";
   const description =
     lang === "fr"
       ? "Témoignages de ceux qui ont marché aux côtés de Samuel Kobina Gyasi, été encadrés par lui, ou collaboré avec lui à travers continents et vocations."

@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/i18n/locale";
+import { RemoteImage } from "@/components/atoms/RemoteImage";
 import { SectionLabel } from "@/components/atoms/SectionLabel";
 import { ScrollReveal } from "@/components/molecules/ScrollReveal";
 
@@ -78,8 +79,7 @@ export function LatestBlogsSection() {
                 <article className="lb-card">
                   {post.featured_image_url && (
                     <Link href={href} className="lb-cover" tabIndex={-1} aria-hidden>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={post.featured_image_url} alt="" loading="lazy" decoding="async" />
+                      <RemoteImage src={post.featured_image_url} sizes="(max-width: 900px) 100vw, 400px" />
                     </Link>
                   )}
                   <div className="lb-body">

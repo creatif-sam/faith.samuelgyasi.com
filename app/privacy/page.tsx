@@ -9,9 +9,10 @@ import { resolveLocale, pageAlternates, SITE_URL } from "@/lib/seo";
 export async function generateMetadata(): Promise<Metadata> {
   const lang = resolveLocale((await headers()).get("x-locale"));
   return {
-    title: "Privacy Policy",
-    description:
-      "How faith.samuelgyasi.com collects, uses, and protects your personal information.",
+    title: lang === "fr" ? "Politique de confidentialité" : "Privacy Policy",
+    description: lang === "fr"
+      ? "Comment faith.samuelgyasi.com recueille, utilise et protège vos informations personnelles."
+      : "How faith.samuelgyasi.com collects, uses, and protects your personal information.",
     alternates: pageAlternates(lang, "/privacy"),
   };
 }

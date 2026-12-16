@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { X, CheckCircle2 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { submitForm } from "@/lib/submitForm";
 import { toast } from "sonner";
 import { useLang } from "@/lib/i18n";
 import { upcomingTranslations as t } from "../translations";
@@ -28,14 +28,9 @@ export function NotifySection() {
       return;
     }
     setBusy(true);
-    const db = createClient();
-    const { error } = await db.from("notify_requests").insert({
-      email: email.trim().toLowerCase(),
-      name: name.trim() || null,
-      source: "upcoming",
-    });
+    const ok = await submitForm("notify", { email: email.trim(), name: name.trim() || null }, honeypot.inputRef.current?.value);
     setBusy(false);
-    if (error) {
+    if (!ok) {
       toast.error(t.notify.errorFail[lang]);
       return;
     }

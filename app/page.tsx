@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/organisms/SiteFooter";
 import { HeroModern } from "@/components/hero/HeroModern";
 import { DEFAULT_SLIDES, MAX_HERO_SLIDES, rowToSlide, type HeroSlide } from "@/components/hero/slides";
 import { NextEventStrip, type NextEventCandidate } from "@/components/organisms/NextEventStrip";
+import { withSlugs } from "@/app/upcoming/components/slug";
 import { createAnonClient } from "@/lib/supabase/anon";
 
 // Published events from yesterday onwards (or undated). The browser then picks
@@ -16,11 +17,10 @@ async function loadEventCandidates(): Promise<NextEventCandidate[]> {
     const since = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
     const { data } = await createAnonClient()
       .from("upcoming_events")
-      .select("id,title,date_text,event_date,location,format,needs_registration,flyer_url")
-      .eq("published", true)
-      .or(`event_date.is.null,event_date.gte.${since}`)
-      .limit(20);
-    return (data as NextEventCandidate[]) ?? [];
+      .select("id,title,date_text,event_date,location,format,needs_registration,flyer_url,created_at")
+      .eq("published", true);
+    // Links are worked out from all the events, so they match the Upcoming page.
+    return withSlugs(data ?? []).filter((e) => !e.event_date || e.event_date >= since);
   } catch {
     return [];
   }
