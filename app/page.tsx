@@ -5,6 +5,7 @@ import { LatestBlogsSection } from "@/components/organisms/LatestBlogsSection";
 import { TestimonialsSection } from "@/components/organisms/TestimonialsSection";
 import { SiteFooter } from "@/components/organisms/SiteFooter";
 import { HeroModern } from "@/components/hero/HeroModern";
+import { DEFAULT_SLIDES, MAX_HERO_SLIDES, rowToSlide, type HeroSlide } from "@/components/hero/slides";
 import { NextEventStrip, type NextEventCandidate } from "@/components/organisms/NextEventStrip";
 import { createAnonClient } from "@/lib/supabase/anon";
 
@@ -25,11 +26,27 @@ async function loadEventCandidates(): Promise<NextEventCandidate[]> {
   }
 }
 
+// The photos chosen in the dashboard, or the three original ones.
+async function loadHeroSlides(): Promise<HeroSlide[]> {
+  try {
+    const { data } = await createAnonClient()
+      .from("hero_slides")
+      .select("image_url,alt_en,alt_fr,pos_x,pos_y")
+      .eq("published", true)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true })
+      .limit(MAX_HERO_SLIDES);
+    return data?.length ? data.map(rowToSlide) : DEFAULT_SLIDES;
+  } catch {
+    return DEFAULT_SLIDES;
+  }
+}
+
 export default async function Home() {
-  const events = await loadEventCandidates();
+  const [events, slides] = await Promise.all([loadEventCandidates(), loadHeroSlides()]);
   return (
     <>
-      <HeroModern />
+      <HeroModern slides={slides} />
       <NextEventStrip events={events} />
       <ValuesSection />
       <VisionSection />

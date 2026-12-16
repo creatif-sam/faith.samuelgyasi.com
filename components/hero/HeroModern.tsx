@@ -7,18 +7,12 @@ import { ChevronLeft, ChevronRight, Hand, Pause, Play } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/i18n/locale";
 import { heroModernTranslations as t } from "./translations";
+import { DEFAULT_SLIDES, type HeroSlide } from "./slides";
 import styles from "./hero.module.css";
 import { PrayerModal } from "@/components/organisms/PrayerModal";
 
 /** How long each photo stays before the next slides in (also the progress bar's length). */
 const SLIDE_MS = 7000;
-
-/** `pos` keeps Samuel in frame when a narrow screen crops the sides of the photo. */
-const SLIDES = [
-  { src: "/hero-image-1.jpg", pos: "57% 40%" },
-  { src: "/hero-image-2.jpg", pos: "52% 30%" },
-  { src: "/hero-image-3.jpg", pos: "24% 40%" },
-];
 
 const SOCIALS = [
   {
@@ -43,13 +37,16 @@ const SOCIALS = [
   },
 ];
 
-export function HeroModern() {
+export function HeroModern({ slides = DEFAULT_SLIDES }: { slides?: HeroSlide[] }) {
   const { lang } = useLang();
+  const n = slides.length;
   const [showPrayerModal, setShowPrayerModal] = useState(false);
 
   const [index, setIndex] = useState(0);
   const [prev, setPrev] = useState<number | null>(null);
   const [dir, setDir] = useState<1 | -1>(1);
+  // Photos are only downloaded once they're on screen or next in line.
+  const [wanted, setWanted] = useState(() => new Set([0, 1, n - 1]));
   const [paused, setPaused] = useState(false);       // the visitor pressed pause
   const [focusInside, setFocusInside] = useState(false);
   const [offscreen, setOffscreen] = useState(false);
@@ -77,11 +74,12 @@ export function HeroModern() {
   }, []);
 
   const goTo = (next: number, direction: 1 | -1) => {
-    const n = (next + SLIDES.length) % SLIDES.length;
-    if (n === index) return;
+    const to = (next + n) % n;
+    if (to === index) return;
     setPrev(index);
     setDir(direction);
-    setIndex(n);
+    setIndex(to);
+    setWanted((w) => new Set([...w, to, (to + 1) % n, (to - 1 + n) % n]));
   };
   const step = (direction: 1 | -1) => goTo(index + direction, direction);
 
@@ -91,7 +89,6 @@ export function HeroModern() {
   const autoplay = reduced === false;
   const running = autoplay && !paused && !focusInside && !offscreen;
 
-  const n = SLIDES.length;
   const slideLabel = (i: number) => `${t.slider.goTo[lang]} ${i + 1} ${t.slider.of[lang]} ${n}`;
 
   return (
@@ -114,7 +111,7 @@ export function HeroModern() {
     >
       {/* ── Photos ── */}
       <div className={styles.slides} data-dir={dir}>
-        {SLIDES.map((s, i) => {
+        {slides.map((s, i) => {
           const state = i === index ? styles.isActive : i === prev ? styles.isPrev : "";
           return (
             <div
@@ -125,16 +122,18 @@ export function HeroModern() {
               aria-label={`${i + 1} / ${n}`}
               aria-hidden={i !== index}
             >
-              <Image
-                src={s.src}
-                alt={t.slider.slides[i][lang]}
-                fill
-                sizes="100vw"
-                priority={i === 0}
-                loading={i === 0 ? undefined : "eager"}
-                className={styles.slideImg}
-                style={{ objectPosition: s.pos }}
-              />
+              {wanted.has(i) && (
+                <Image
+                  src={s.src}
+                  alt={s.alt[lang]}
+                  fill
+                  sizes="100vw"
+                  priority={i === 0}
+                  loading={i === 0 ? undefined : "eager"}
+                  className={styles.slideImg}
+                  style={{ objectPosition: s.pos }}
+                />
+              )}
             </div>
           );
         })}
@@ -175,12 +174,12 @@ export function HeroModern() {
 
       {/* ── Slide controls, experience and social links ── */}
       <div className={styles.bottom}>
-        <div className={styles.controls}>
+        {n > 1 && <div className={styles.controls}>
           <button type="button" className={styles.ctrlBtn} onClick={() => step(-1)} aria-label={t.slider.prev[lang]}>
             <ChevronLeft size={18} aria-hidden />
           </button>
           <div className={styles.bars}>
-            {SLIDES.map((s, i) => (
+            {slides.map((s, i) => (
               <button
                 key={s.src}
                 type="button"
@@ -217,7 +216,7 @@ export function HeroModern() {
           <span className={styles.counter} aria-live={running ? "off" : "polite"}>
             {String(index + 1).padStart(2, "0")} <span aria-hidden>/</span> {String(n).padStart(2, "0")}
           </span>
-        </div>
+        </div>}
 
         <div className={styles.meta}>
           <div className={styles.experience}>

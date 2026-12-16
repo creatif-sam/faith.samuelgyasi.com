@@ -49,11 +49,6 @@ export const heroModernTranslations = {
     play: { en: "Play the slideshow", fr: "Lancer le diaporama" },
     goTo: { en: "Show photo", fr: "Afficher la photo" },
     of: { en: "of", fr: "sur" },
-    slides: [
-      { en: "Samuel preaching to a full church", fr: "Samuel prêchant devant une église pleine" },
-      { en: "Samuel on stage with two men, mid-message", fr: "Samuel sur l'estrade avec deux hommes, en plein message" },
-      { en: "Samuel speaking to the congregation from the pulpit", fr: "Samuel s'adressant à l'assemblée depuis la chaire" },
-    ],
   },
   cta: {
     follow: {

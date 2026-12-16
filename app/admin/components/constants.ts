@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, BarChart3, FileText, Users, MessageSquare,
   Mail, BookOpen, Star, Calendar, MessageSquarePlus,
-  GraduationCap, Images, UserCheck, Heart, List, ClipboardCheck, Tag, ScrollText, MessageCircle, Flame, Megaphone, Feather, BookUser, Inbox
+  GraduationCap, Images, UserCheck, Heart, List, ClipboardCheck, Tag, ScrollText, MessageCircle, Flame, Megaphone, Feather, BookUser, Inbox, GalleryHorizontalEnd
 } from "lucide-react";
 import { Tab } from "./types";
 
@@ -40,6 +40,7 @@ export const NAV = [
   { id: "credo",                label: "Credo",                Icon: Feather           },
   { id: "my-story",             label: "My Story",             Icon: BookUser          },
   { id: "requests",             label: "Requests",             Icon: Inbox             },
+  { id: "hero-photos",          label: "Hero Photos",          Icon: GalleryHorizontalEnd },
 ] as const satisfies readonly { id: Tab; label: string; Icon: React.ComponentType<{ size?: number }> }[];
 
 export const NAV_SORTED = [...NAV].sort((a, b) => {
@@ -59,7 +60,7 @@ export const NAV_GROUPS: { label: string | null; ids: Tab[] }[] = [
   { label: "Content",   ids: ["posts", "series", "tags", "library", "gallery", "testimonials", "announcements"] },
   { label: "Ministry",  ids: ["discipleship", "trainings", "participant-habits", "faith-tests", "upcoming", "event-registrations"] },
   { label: "People",    ids: ["users", "subscribers", "logs"] },
-  { label: "Site pages", ids: ["credo", "my-story"] },
+  { label: "Site pages", ids: ["hero-photos", "credo", "my-story"] },
 ];
 
 export const NAV_BY_ID = Object.fromEntries(NAV.map((n) => [n.id, n])) as Record<Tab, (typeof NAV)[number]>;

@@ -301,6 +301,7 @@ export type Tab =
   | "participant-habits"
   | "credo"
   | "my-story"
-  | "requests";
+  | "requests"
+  | "hero-photos";
 
 export type MailSubTab = "campaigns" | "templates" | "compose" | "inbox" | "sent";
