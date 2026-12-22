@@ -29,7 +29,7 @@ function hasFrench(p: BlogPost): boolean {
 }
 
 const chip = "font-poppins text-[11px] font-medium px-3 py-1.5 rounded-full border transition-colors cursor-pointer";
-const chipOn = "bg-[rgba(84,108,250,.14)] text-[#546cfa] border-[rgba(84,108,250,.35)]";
+const chipOn = "adm-b-gold";
 const chipOff = "bg-white/[.03] text-white/50 border-white/10 hover:text-white/80 hover:border-white/20";
 
 export default function PostsTab({ posts, series, comments, db, onNew, onEdit, onDelete, onToggle, onViewReviews }: PostsTabProps) {

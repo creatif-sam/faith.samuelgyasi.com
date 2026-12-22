@@ -69,17 +69,17 @@ export const NAV_BY_ID = Object.fromEntries(NAV.map((n) => [n.id, n])) as Record
 export const TW = {
   // Buttons
   btn:     "inline-flex items-center gap-2 font-poppins text-[11px] font-medium cursor-pointer rounded-lg transition-all duration-200 active:scale-[.97] border-0",
-  gold:    "bg-gradient-to-br from-[#546cfa] to-[#546cfa] text-[#fff] px-5 py-2.5 shadow-[0_2px_12px_rgba(84,108,250,.25)] hover:from-[#3d54e0] hover:to-[#3d54e0] hover:shadow-[0_4px_18px_rgba(84,108,250,.4)]",
+  gold:    "bg-[#f2b705] text-[#0b1230] font-semibold px-5 py-2.5 shadow-[0_2px_12px_rgba(242,183,5,.25)] hover:bg-[#ffc72c] hover:shadow-[0_4px_18px_rgba(242,183,5,.4)]",
   ghost:   "bg-white/5 text-white/50 border border-white/10 px-5 py-2.5 hover:bg-white/[.09] hover:text-white/85 hover:border-white/[.18]",
   danger:  "bg-red-500/10 text-red-400 border border-red-500/20 px-5 py-2.5 hover:bg-red-500/[.18] hover:border-red-500/30",
   sm:      "!px-3 !py-1.5 !text-[10px] !rounded-lg gap-1",
   // Badges
   badge:   "font-poppins text-[10px] font-medium px-2.5 py-0.5 inline-block rounded-full",
-  bPub:    "bg-[rgba(84,108,250,.12)] text-[#546cfa] border border-[rgba(84,108,250,.2)]",
+  bPub:    "adm-b-gold",
   bDft:    "bg-white/[.06] text-white/40 border border-white/[.08]",
   bSent:   "bg-blue-500/10 text-blue-400 border border-blue-500/20",
   bOpen:   "bg-green-500/10 text-green-400 border border-green-500/20",
-  bNew:    "bg-[rgba(84,108,250,.16)] text-[#546cfa] border border-[rgba(84,108,250,.25)]",
+  bNew:    "adm-b-gold",
   bSending:"bg-blue-500/10 text-blue-400 border border-blue-500/20",
   bFailed: "bg-red-500/10 text-red-400 border border-red-500/20",
   // Form

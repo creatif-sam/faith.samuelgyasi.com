@@ -73,7 +73,7 @@ export default function MailTab({ sub, setSub, logs, inbox, templates, campaigns
         {UTILS.map(({ id, label, Icon, badge }) => (
           <button key={id} className={cn(TW.mTab, sub === id && TW.mAct)} onClick={() => setSub(id)}>
             <Icon size={12} />{label}
-            {badge ? <span className="bg-[#546cfa] text-[#fff] font-poppins text-[7px] px-1.5 py-0.5 rounded-full font-bold">{badge}</span> : null}
+            {badge ? <span className="bg-[#f2b705] text-[#0b1230] font-poppins text-[7px] px-1.5 py-0.5 rounded-full font-bold">{badge}</span> : null}
           </button>
         ))}
       </div>

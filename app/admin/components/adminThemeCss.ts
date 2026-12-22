@@ -643,4 +643,25 @@
   box-shadow: 0 8px 24px rgba(15,23,42,.08) !important;
 }
 
+
+/* ── Secondary gold (brand highlight; blue stays primary) ── */
+.adm-root.adm-dark  { --adm-gold-text: #f2b705; }
+.adm-root.adm-light { --adm-gold-text: #866400; }
+.adm-gold-text { color: var(--adm-gold-text); }
+.adm-b-gold {
+  background: rgba(242,183,5,.13) !important;
+  color: var(--adm-gold-text) !important;
+  border: 1px solid rgba(242,183,5,.32) !important;
+}
+.adm-nav-badge, .adm-notif-badge { background: #f2b705; color: #0b1230; }
+.adm-notif-dot { background: #f2b705; }
+.adm-stat-num { color: var(--adm-gold-text); }
+.adm-btn-primary { background: #f2b705; color: #0b1230; }
+.adm-btn-primary:hover { background: #ffc72c; }
+.adm-ov-page-bar span { background: #f2b705; }
+.adm-chart-col.is-today .adm-chart-bar { background: #f2b705; }
+.adm-chart-col.is-today .adm-chart-label { color: var(--adm-gold-text); }
+.adm-ov-stat:hover, .adm-ov-attn-card:hover { border-color: rgba(242,183,5,.55); }
+.adm-pill.is-live { background: rgba(242,183,5,.13); color: var(--adm-gold-text); }
+
 `;
