@@ -2545,6 +2545,7 @@ body {
    tags that load after this file, hence !important.
    ══════════════════════════════════════════════════════════════════ */
 .fb-eyebrow, .fa-related-label, .up-next-label, .up-countdown-value,
+.up-hero-reserve-hint, .up-countdown-label,
 .fb-card-tag, .fb-featured-tag, .fb-toolbar-count strong, .fa-tag, .fa-rc-tag,
 .series-sidebar-header, .bsw-header,
 .fdp .hero-eyebrow, .fdp .s-label, .fdp .bs-eyebrow,
@@ -2605,4 +2606,23 @@ body {
   background: var(--secondary-gold) !important;
   color: var(--on-secondary-gold) !important;
   border-color: transparent !important;
+}
+/* Upcoming: countdown box, calendar and recording actions, "today" badge */
+.up-countdown {
+  background: rgba(242,183,5,.04) !important;
+  border-color: rgba(242,183,5,.22) !important;
+}
+.up-card:hover { border-color: rgba(242,183,5,.35) !important; }
+.up-btn--outline {
+  border-color: rgba(242,183,5,.45) !important;
+  color: var(--secondary-gold-text) !important;
+}
+.up-btn--outline:hover {
+  border-color: var(--secondary-gold) !important;
+  background: rgba(242,183,5,.08) !important;
+}
+.up-card-textlink:not(.up-card-textlink--end) { color: var(--secondary-gold-text) !important; }
+.up-today {
+  background: var(--secondary-gold) !important;
+  color: var(--on-secondary-gold) !important;
 }

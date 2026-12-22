@@ -1,21 +1,10 @@
 ﻿"use client";
 import { credoStyles } from "./credoStyles";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect } from "react";
 import { Diamond } from "lucide-react";
 import { SiteFooter } from "@/components/organisms/SiteFooter";
-import { createClient } from "@/lib/supabase/client";
 import { useLang } from "@/lib/i18n";
-
-interface CredoContent {
-  id: string;
-  title_en: string;
-  title_fr: string;
-  content_en: string;
-  content_fr: string;
-  updated_at: string;
-  created_at: string;
-}
 
 const css = credoStyles;
 
@@ -88,19 +77,7 @@ const beliefs = [
 ];
 
 export default function CredoPage() {
-  const { lang, toggleLang } = useLang();
-  const [dbContent, setDbContent] = useState<CredoContent | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchContent = async () => {
-      const db = createClient();
-      const { data } = await db.from("credo_content").select("*").order("created_at", { ascending: false }).limit(1).maybeSingle();
-      setDbContent(data);
-      setLoading(false);
-    };
-    fetchContent();
-  }, []);
+  const { lang } = useLang();
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -156,96 +133,6 @@ export default function CredoPage() {
             </div>
           ))}
         </div>
-
-        {/* DATABASE-DRIVEN CONTENT */}
-        {dbContent && (
-          <section style={{
-            maxWidth: '1100px',
-            margin: '60px auto 0',
-            padding: '0 8% 80px',
-            borderTop: '1px solid rgba(123,143,252,.18)',
-          }}>
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginTop: '60px',
-              marginBottom: '40px',
-            }}>
-              <div style={{
-                fontFamily: "var(--font-poppins), 'Poppins', sans-serif",
-                fontSize: '10px',
-                letterSpacing: '0.32em',
-                textTransform: 'uppercase',
-                background: 'var(--gold-gradient)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-              }}>
-                {lang === "fr" ? "Mon Credo" : "My Credo"}
-              </div>
-              <div style={{
-                display: 'inline-flex',
-                gap: 0,
-                border: '1px solid rgba(123,143,252,.3)',
-              }}>
-                <button
-                  onClick={() => { if (lang !== "en") toggleLang(); }}
-                  style={{
-                    fontFamily: "var(--font-poppins), 'Poppins', sans-serif",
-                    fontSize: '9px',
-                    letterSpacing: '0.28em',
-                    textTransform: 'uppercase',
-                    padding: '8px 18px',
-                    background: lang === "en" ? 'rgba(123,143,252,.1)' : 'transparent',
-                    border: 'none',
-                    color: lang === "en" ? 'rgba(123,143,252,.9)' : 'rgba(245,243,239,.4)',
-                    cursor: 'pointer',
-                    transition: 'color .2s, background .2s',
-                  }}
-                >
-                  EN
-                </button>
-                <button
-                  onClick={() => { if (lang !== "fr") toggleLang(); }}
-                  style={{
-                    fontFamily: "var(--font-poppins), 'Poppins', sans-serif",
-                    fontSize: '9px',
-                    letterSpacing: '0.28em',
-                    textTransform: 'uppercase',
-                    padding: '8px 18px',
-                    background: lang === "fr" ? 'rgba(123,143,252,.1)' : 'transparent',
-                    border: 'none',
-                    color: lang === "fr" ? 'rgba(123,143,252,.9)' : 'rgba(245,243,239,.4)',
-                    cursor: 'pointer',
-                    transition: 'color .2s, background .2s',
-                  }}
-                >
-                  FR
-                </button>
-              </div>
-            </div>
-            <h2 style={{
-              fontFamily: "var(--font-poppins), 'Poppins', sans-serif",
-              fontSize: 'clamp(32px, 5vw, 52px)',
-              fontWeight: 500,
-              lineHeight: 1.2,
-              color: 'var(--white)',
-              marginBottom: '32px',
-            }}>
-              {lang === "fr" && dbContent.title_fr ? dbContent.title_fr : dbContent.title_en}
-            </h2>
-            <div style={{
-              fontFamily: "var(--font-poppins),Poppins,sans-serif",
-              fontSize: 'clamp(15px, 1.8vw, 18px)',
-              lineHeight: 1.75,
-              color: 'rgba(245,243,239,.72)',
-              maxWidth: '840px',
-              whiteSpace: 'pre-wrap',
-            }}>
-              {lang === "fr" && dbContent.content_fr ? dbContent.content_fr : dbContent.content_en}
-            </div>
-          </section>
-        )}
 
         {/* ── CLOSING DECLARATION ── */}
         <section className="credo-close">
