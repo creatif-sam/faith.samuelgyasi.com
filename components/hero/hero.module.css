@@ -125,7 +125,7 @@
 .quote {
   margin: 0;
   padding: 14px 0 14px 20px;
-  border-left: 3px solid #7b8ffc;
+  border-left: 3px solid #f2b705;
   max-width: 520px;
 }
 .quoteText {
@@ -140,7 +140,7 @@
   font-family: var(--font-poppins), 'Poppins', sans-serif;
   font-size: 12px; font-weight: 600;
   letter-spacing: .14em; text-transform: uppercase;
-  color: #a5b1ff;
+  color: #f2b705;
 }
 
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
@@ -154,10 +154,10 @@
   transition: transform .25s, background .25s, box-shadow .25s, border-color .25s;
 }
 .btnPrimary {
-  background: #546cfa; color: #fff; border: 0;
-  box-shadow: 0 8px 24px rgba(84, 108, 250, .35);
+  background: #f2b705; color: #0b1230; border: 0; font-weight: 700;
+  box-shadow: 0 8px 24px rgba(242, 183, 5, .3);
 }
-.btnPrimary:hover { background: #3d54e0; transform: translateY(-2px); }
+.btnPrimary:hover { background: #ffc72c; transform: translateY(-2px); }
 .btnGhost {
   background: rgba(255, 255, 255, .08); color: #fff;
   border: 1px solid rgba(255, 255, 255, .35);
@@ -208,7 +208,7 @@
 .barFill::after {
   content: '';
   position: absolute; inset: 0;
-  background: #fff;
+  background: #f2b705;
   transform-origin: left;
   transform: scaleX(0);
 }
@@ -231,7 +231,7 @@
 .experienceYears {
   font-family: var(--font-poppins), 'Poppins', sans-serif;
   font-size: 30px; font-weight: 700; line-height: 1;
-  color: #a5b1ff;
+  color: #f2b705;
 }
 .experienceLabel {
   font-family: var(--font-poppins), 'Poppins', sans-serif;
@@ -251,7 +251,7 @@
   color: #fff;
   transition: background .2s, border-color .2s, transform .2s;
 }
-.socialIcon:hover { background: #546cfa; border-color: #546cfa; transform: translateY(-2px); }
+.socialIcon:hover { background: #f2b705; border-color: #f2b705; color: #0b1230; transform: translateY(-2px); }
 .socialIcon:focus-visible { outline: 2px solid #c3ccff; outline-offset: 2px; }
 
 /* ── TABLETS AND PHONES: the photos fill the top, then fade into the words below ── */

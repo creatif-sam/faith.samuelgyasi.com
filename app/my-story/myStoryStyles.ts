@@ -194,11 +194,6 @@ html.light .msp-portrait { box-shadow: 0 24px 60px rgba(30,30,60,.14); }
 .msp-act p { font-size: 15px; font-weight: 300; line-height: 1.75; color: var(--ms-body); margin: 0; }
 
 /* Admin-written section */
-.msp-extra { padding: 0 0 88px; }
-.msp-extra .msp-wrap { max-width: 860px; }
-.msp-extra-body { font-size: 16.5px; font-weight: 300; line-height: 1.8; color: var(--ms-body); white-space: pre-wrap; }
-.msp-extra-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 28px; }
-.msp-extra-gallery img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; display: block; }
 
 /* Closing invitation */
 .msp-cta { padding: 0 0 96px; }

@@ -10,18 +10,10 @@ import { localizedHref } from "@/lib/i18n/locale";
 import { translations } from "./myStoryTranslations";
 import { myStoryStyles } from "./myStoryStyles";
 
-export type StoryExtra = {
-  title_en: string;
-  title_fr: string | null;
-  content_en: string;
-  content_fr: string | null;
-  images: string[] | null;
-};
-
 // Photos shown with "What I do now" (the opening portrait is my-story2).
 const NOW_PHOTOS = [1, 3, 4, 5];
 
-export default function MyStoryClient({ extra }: { extra: StoryExtra | null }) {
+export default function MyStoryClient() {
   const { lang } = useLang();
   const t = translations[lang];
   const rootRef = useRef<HTMLDivElement>(null);
@@ -53,9 +45,6 @@ export default function MyStoryClient({ extra }: { extra: StoryExtra | null }) {
     return () => observer.disconnect();
   }, []);
 
-  const extraTitle = extra ? (lang === "fr" && extra.title_fr ? extra.title_fr : extra.title_en) : "";
-  const extraBody = extra ? (lang === "fr" && extra.content_fr ? extra.content_fr : extra.content_en) : "";
-  const extraImages = extra?.images?.filter(Boolean) ?? [];
   const speakHref = `mailto:impact@samuelgyasi.com?subject=${encodeURIComponent(t.ctaSpeakSubject)}`;
 
   return (
@@ -158,26 +147,6 @@ export default function MyStoryClient({ extra }: { extra: StoryExtra | null }) {
             </div>
           </div>
         </section>
-
-        {/* Extra section written from the admin dashboard, if any */}
-        {extra && extraBody.trim() && (
-          <section className="msp-extra" aria-labelledby="msp-extra-h">
-            <div className="msp-wrap">
-              <p className="msp-eyebrow">{t.dbEyebrow}</p>
-              <h2 id="msp-extra-h" className="msp-h2">{extraTitle}</h2>
-              <div className="msp-extra-body">{extraBody}</div>
-              {extraImages.length > 0 && (
-                <div className="msp-extra-gallery">
-                  {extraImages.map((src, i) => (
-                    // Admin images can come from any host, so they skip next/image.
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img key={src + i} src={src} alt={`${extraTitle} (${i + 1})`} loading="lazy" />
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
-        )}
 
         {/* Closing invitation */}
         <section className="msp-cta" aria-labelledby="msp-cta-h">

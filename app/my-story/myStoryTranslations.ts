@@ -24,7 +24,6 @@ export type MyStoryCopy = {
   whyLead: string;
   whyRef: string;
   acts: Act[];
-  dbEyebrow: string;
   ctaHeading: string;
   ctaBody: string;
   ctaJournal: string;
@@ -106,7 +105,7 @@ const en: MyStoryCopy = {
       year: "2025 – now",
       title: "Building, serving, rooting",
       body: [
-        "Today my life runs through a few connected circles of service. As Junior Program Officer at SCI, UM6P, I help students shape their careers and I facilitate programmes that unlock what groups can do together.",
+        "Today my life runs through a few connected circles of service. As Program Officer at SCI, UM6P, I help students shape their careers and I facilitate programmes that unlock what groups can do together.",
         "At the Église Évangélique au Maroc in Rabat I serve as an elder and as vice president of the Conseil Presbytéral, mentoring teams in faith. And beyond any institution, I walk with people working through questions of purpose and leadership.",
       ],
     },
@@ -115,7 +114,7 @@ const en: MyStoryCopy = {
   nowHeading: "What I do now",
   nowCards: [
     {
-      title: "Junior Program Officer · SCI, UM6P",
+      title: "Program Officer · SCI, UM6P",
       body: "At the School of Collective Intelligence, I help students with their careers, internship searches, events and community life. I also help run the world's first accredited master's programme in collective intelligence.",
     },
     {
@@ -155,7 +154,6 @@ const en: MyStoryCopy = {
       body: "Our time needs people who are spiritually rooted and intellectually sharp, holding the Word of God in one hand and the complexity of the world in the other. My invitation is simple: let what God built in me be of use to what He is building in you.",
     },
   ],
-  dbEyebrow: "More of my story",
   ctaHeading: "Let's walk together",
   ctaBody:
     "If something here speaks to you, I'd love to hear from you. Read along in the journal, invite me to speak, or simply write.",
@@ -238,7 +236,7 @@ const fr: MyStoryCopy = {
       year: "2025 – aujourd'hui",
       title: "Bâtir, servir, s'enraciner",
       body: [
-        "Aujourd'hui, ma vie traverse plusieurs cercles de service reliés entre eux. Comme Junior Program Officer à la SCI (UM6P), j'aide les étudiants à construire leur carrière et j'anime des programmes qui libèrent ce que les groupes peuvent accomplir ensemble.",
+        "Aujourd'hui, ma vie traverse plusieurs cercles de service reliés entre eux. Comme Program Officer à la SCI (UM6P), j'aide les étudiants à construire leur carrière et j'anime des programmes qui libèrent ce que les groupes peuvent accomplir ensemble.",
         "À l'Église Évangélique au Maroc à Rabat, je sers comme ancien et vice-président du Conseil presbytéral, et j'accompagne des équipes dans la foi. Et au-delà de toute institution, je marche aux côtés de personnes qui cherchent leur vocation et leur manière de diriger.",
       ],
     },
@@ -247,7 +245,7 @@ const fr: MyStoryCopy = {
   nowHeading: "Ce que je fais aujourd'hui",
   nowCards: [
     {
-      title: "Junior Program Officer · SCI, UM6P",
+      title: "Program Officer · SCI, UM6P",
       body: "À la School of Collective Intelligence, j'accompagne les étudiants dans leur carrière, leur recherche de stage, les événements et la vie de la communauté. J'aide aussi à faire vivre le premier master accrédité au monde en intelligence collective.",
     },
     {
@@ -287,7 +285,6 @@ const fr: MyStoryCopy = {
       body: "Notre époque a besoin de personnes spirituellement enracinées et intellectuellement aiguisées, qui tiennent la Parole de Dieu d'une main et la complexité du monde de l'autre. Mon invitation est simple : que ce que Dieu a bâti en moi serve à ce qu'Il bâtit en vous.",
     },
   ],
-  dbEyebrow: "La suite de mon histoire",
   ctaHeading: "Marchons ensemble",
   ctaBody:
     "Si quelque chose ici vous parle, j'aimerais vous lire. Suivez le journal, invitez-moi à intervenir, ou écrivez-moi simplement.",

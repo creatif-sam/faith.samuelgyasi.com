@@ -87,7 +87,7 @@ export function ValuesSection() {
           font-size: 10px;
           letter-spacing: 0.3em;
           text-transform: uppercase;
-          color: var(--gold);
+          color: var(--secondary-gold-text);
           margin-bottom: 18px;
           display: flex;
           align-items: center;
@@ -99,8 +99,8 @@ export function ValuesSection() {
         .values-eyebrow::after {
           content: '';
           width: 40px; height: 1px;
-          background: var(--gold);
-          opacity: 0.4;
+          background: var(--secondary-gold);
+          opacity: 0.6;
         }
 
         .values-title {
@@ -165,7 +165,7 @@ export function ValuesSection() {
           position: absolute;
           top: 0; left: 0;
           width: 0; height: 2px;
-          background: var(--gold);
+          background: var(--secondary-gold);
           transition: width 0.5s ease;
         }
         .vs-card:hover::before { width: 100%; }
@@ -185,8 +185,8 @@ export function ValuesSection() {
           font-family: var(--font-poppins), 'Poppins', sans-serif;
           font-size: 10px;
           letter-spacing: 0.25em;
-          color: var(--gold);
-          opacity: 0.6;
+          color: var(--secondary-gold-text);
+          opacity: 0.85;
           margin-bottom: 24px;
         }
 
