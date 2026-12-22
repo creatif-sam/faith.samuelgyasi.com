@@ -2545,6 +2545,8 @@ body {
    tags that load after this file, hence !important.
    ══════════════════════════════════════════════════════════════════ */
 .fb-eyebrow, .fa-related-label, .up-next-label, .up-countdown-value,
+.fb-card-tag, .fb-featured-tag, .fb-toolbar-count strong, .fa-tag, .fa-rc-tag,
+.series-sidebar-header, .bsw-header,
 .fdp .hero-eyebrow, .fdp .s-label, .fdp .bs-eyebrow,
 .credo-eyebrow, .up-eyebrow, .up-section-label, .up-notify-eyebrow,
 .up-modal-eyebrow, .up-reserve-eyebrow, .tm-eyebrow, .tm-cta-eyebrow,
@@ -2597,3 +2599,10 @@ body {
 /* My Story timeline: gold dots, like the Leadership timeline on samuelgyasi.com */
 .msp-chapter::before { border-color: var(--secondary-gold) !important; }
 .msp-chapter:last-child::before { background: var(--secondary-gold) !important; }
+/* Blog: hovered card tag stays gold; active page number is gold */
+.fb-card:hover .fb-card-tag { color: var(--secondary-gold-text) !important; }
+.fb-page-btn--active, .fb-page-btn--active:hover {
+  background: var(--secondary-gold) !important;
+  color: var(--on-secondary-gold) !important;
+  border-color: transparent !important;
+}
