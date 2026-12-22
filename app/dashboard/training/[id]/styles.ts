@@ -226,4 +226,12 @@ export const lessonStyles = `
 }
 
 @media (max-width: 768px) { .ls-back { min-height: 40px; } }
+
+/* Secondary gold (brand highlight) */
+.ls-root.ls-dark  { --ls-gold: #f2b705; }
+.ls-root.ls-light { --ls-gold: #866400; }
+.ls-cat { color: var(--ls-gold); }
+.ls-meter > span { background: #f2b705; }
+.ls-btn-primary { background: #f2b705; border-color: #f2b705; color: #0b1230; }
+.ls-btn-primary:hover:not(:disabled) { background: #ffc72c; border-color: #ffc72c; }
 `;

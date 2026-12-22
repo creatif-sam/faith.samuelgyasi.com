@@ -692,4 +692,41 @@ export const tabStyles = `
   .hb-stat-num { font-size: 20px; }
   .hb-stat-lbl { font-size: 12px; }
 }
+
+/* -- SECONDARY GOLD (brand highlight; blue stays primary) -- */
+.dash-root.dash-dark  { --d-gold2: #f2b705; }
+.dash-root.dash-light { --d-gold2: #866400; }
+
+/* Count badges */
+.dash-nav-item .dash-nav-badge,
+.dash-bottom-nav-badge,
+.gr-subnav-badge { background: #f2b705; color: #0b1230; }
+.dash-notif-item.unread::before { background: #f2b705; }
+
+/* Stats */
+.dash-stat-icon.gold { background: rgba(242,183,5,.13); color: var(--d-gold2); }
+.dash-stat-num {
+  background: none; -webkit-background-clip: border-box; background-clip: border-box;
+  -webkit-text-fill-color: currentColor; color: var(--d-gold2);
+}
+.dash-stat:hover, .dash-card:hover, .hb-card:hover { border-color: rgba(242,183,5,.4); }
+
+/* Labels */
+.dash-card-cat {
+  background: none; -webkit-background-clip: border-box; background-clip: border-box;
+  -webkit-text-fill-color: currentColor; color: var(--d-gold2);
+}
+.ov-cat, .ob-checklist-title, .msg-reply-label, .pf-hero-role { color: var(--d-gold2); }
+
+/* Progress */
+.dash-progress-fill, .ov-meter > span { background: #f2b705; }
+.hb-day.done { background: rgba(242,183,5,.55); border-color: rgba(242,183,5,.75); }
+.ob-checklist { border-color: rgba(242,183,5,.3); }
+
+/* Primary actions */
+.dash-btn-gold, .ov-primary, .pf-btn-save, .hb-btn-primary {
+  background: #f2b705; color: #0b1230;
+}
+.dash-btn-gold:hover, .ov-primary:hover, .hb-btn-primary:hover { background: #ffc72c; opacity: 1; }
+.pf-btn-save:hover:not(:disabled) { background: #ffc72c; }
 `;
