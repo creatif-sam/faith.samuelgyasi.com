@@ -83,7 +83,7 @@ export default function AnalyzerListClient({ tests }: { tests: AnalyzerTest[] })
       <Link
         key={test.id}
         href={localizedHref(lang, `/faith-analyzer/${test.slug}`)}
-        className={`group flex h-full flex-col rounded-2xl border border-black/[.08] bg-white p-6 no-underline transition-all hover:-translate-y-0.5 hover:border-[#546cfa]/40 hover:shadow-[0_12px_32px_rgba(84,108,250,.12)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#546cfa]/40 dark:border-white/[.08] dark:bg-white/[.03] motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${featured ? "sm:p-8" : ""}`}
+        className={`group flex h-full flex-col rounded-2xl border border-black/[.08] bg-white p-6 no-underline transition-all hover:-translate-y-0.5 hover:border-[#f2b705]/50 hover:shadow-[0_12px_32px_rgba(242,183,5,.12)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#546cfa]/40 dark:border-white/[.08] dark:bg-white/[.03] motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${featured ? "sm:p-8" : ""}`}
       >
         <div className="mb-4 flex items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#546cfa]/10 text-[#3d54e0] dark:text-[#8b9bff]">
@@ -116,7 +116,7 @@ export default function AnalyzerListClient({ tests }: { tests: AnalyzerTest[] })
 
           {/* Opening */}
           <header className="mb-14 max-w-[720px]">
-            <p className="mb-3 text-[14px] font-medium text-[#3d54e0] dark:text-[#8b9bff]">{t.eyebrow}</p>
+            <p className="mb-3 text-[14px] font-medium text-[#866400] dark:text-[#f2b705]">{t.eyebrow}</p>
             <h1 className={`${serif} mb-5 text-[40px] font-semibold leading-tight sm:text-[52px]`}>{t.title}</h1>
             <p className="mb-5 text-[17px] leading-relaxed text-black/70 dark:text-white/70">{t.lead}</p>
             <p className="inline-flex items-center gap-2 text-[14px] text-black/55 dark:text-white/55">
@@ -147,10 +147,10 @@ export default function AnalyzerListClient({ tests }: { tests: AnalyzerTest[] })
           )}
 
           {/* Foundation */}
-          <section className="grid gap-8 rounded-2xl bg-[#546cfa]/[.06] p-7 sm:p-10 md:grid-cols-[1.1fr_1fr]" aria-labelledby="an-how">
+          <section className="grid gap-8 rounded-2xl border-l-4 border-[#f2b705] bg-[#546cfa]/[.06] p-7 sm:p-10 md:grid-cols-[1.1fr_1fr]" aria-labelledby="an-how">
             <figure className="m-0">
               <blockquote className={`${serif} m-0 text-[22px] italic leading-relaxed text-[#1a1816] dark:text-[#f0ece4]`}>{t.verse}</blockquote>
-              <figcaption className="mt-3 text-[14px] text-black/55 dark:text-white/55">{t.verseRef}</figcaption>
+              <figcaption className="mt-3 text-[14px] font-medium text-[#866400] dark:text-[#f2b705]">{t.verseRef}</figcaption>
             </figure>
             <div>
               <h2 id="an-how" className="mb-2 text-[17px] font-semibold">{t.howHeading}</h2>

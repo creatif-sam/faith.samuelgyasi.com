@@ -128,7 +128,7 @@ function TestHeader({ test, count, showIntro }: { test: FaithTest; count: number
         ]}
       />
       <header className="mb-8">
-        <p className="mb-3 inline-flex items-center gap-2 text-[14px] font-medium text-[#3d54e0] dark:text-[#8b9bff]">
+        <p className="mb-3 inline-flex items-center gap-2 text-[14px] font-medium text-[#866400] dark:text-[#f2b705]">
           <Icon size={16} aria-hidden /> {kind}
           <span className="font-normal text-black/50 dark:text-white/50">· {meta}</span>
         </p>
@@ -277,7 +277,7 @@ function QuizTestClient({ test, questions }: { test: FaithTest; questions: Faith
 
           {submitted && (
             <section className={`${cardBox} mb-8`} aria-labelledby={`${uid}-result`} role="status">
-              <p className="mb-2 text-[14px] font-medium text-[#3d54e0] dark:text-[#8b9bff]">{L.resultEyebrow}</p>
+              <p className="mb-2 text-[14px] font-medium text-[#866400] dark:text-[#f2b705]">{L.resultEyebrow}</p>
               <h2 id={`${uid}-result`} className={`${serif} mb-3 text-[28px] font-semibold`}>{L.resultTitle}</h2>
               <p className="mb-6 text-[16px] leading-relaxed text-black/70 dark:text-white/70">{L.summary}</p>
               <div className="mb-6 grid gap-3 sm:grid-cols-2">
@@ -311,7 +311,7 @@ function QuizTestClient({ test, questions }: { test: FaithTest; questions: Faith
                 <fieldset key={q.id} className={`${cardBox} m-0 min-w-0`}>
                   <legend className="sr-only">{`${idx + 1}. ${pick(lang, q.question_en, q.question_fr)}`}</legend>
                   <div className="mb-4 flex items-start gap-3">
-                    <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#546cfa]/10 text-[14px] font-semibold text-[#3d54e0] dark:text-[#8b9bff]">
+                    <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#f2b705]/15 text-[14px] font-semibold text-[#866400] dark:text-[#f2b705]">
                       {idx + 1}
                     </span>
                     <p aria-hidden className="m-0 pt-0.5 text-[17px] font-medium leading-snug">{pick(lang, q.question_en, q.question_fr)}</p>
@@ -444,7 +444,7 @@ function ReflectionTestClient({ test, questions, profiles }: { test: FaithTest; 
                 aria-valuenow={answeredCount}
                 aria-label={fr ? "Progression" : "Progress"}
               >
-                <div className="h-full bg-[#546cfa] transition-all duration-300 motion-reduce:transition-none" style={{ width: `${(answeredCount / total) * 100}%` }} />
+                <div className="h-full bg-[#f2b705] transition-all duration-300 motion-reduce:transition-none" style={{ width: `${(answeredCount / total) * 100}%` }} />
               </div>
 
               <fieldset className="m-0 min-w-0 border-0 p-0">
@@ -490,7 +490,7 @@ function ReflectionTestClient({ test, questions, profiles }: { test: FaithTest; 
                     aria-current={i === page ? "step" : undefined}
                     className={`h-8 w-8 rounded-lg text-[12px] font-medium transition-colors ${
                       i === page
-                        ? "bg-[#546cfa] text-white"
+                        ? "bg-[#f2b705] text-[#0b1230]"
                         : a !== null
                         ? "bg-[#546cfa]/15 text-[#3d54e0] dark:text-[#8b9bff]"
                         : "bg-black/[.05] text-black/50 dark:bg-white/[.06] dark:text-white/50"
@@ -608,7 +608,7 @@ function ReflectionResults({
 
   return (
     <section className={cardBox} role="status" aria-labelledby="refl-result">
-      <p className="mb-2 text-[14px] font-medium text-[#3d54e0] dark:text-[#8b9bff]">{fr ? "Votre résultat" : "Your result"}</p>
+      <p className="mb-2 text-[14px] font-medium text-[#866400] dark:text-[#f2b705]">{fr ? "Votre résultat" : "Your result"}</p>
       <h2 id="refl-result" className={`${serif} mb-3 text-[30px] font-semibold leading-tight`}>
         {winner ? pick(lang, winner.name_en, winner.name_fr) : fr ? "Vous êtes entre plusieurs îles" : "You are between islands"}
       </h2>
@@ -631,7 +631,7 @@ function ReflectionResults({
                 <span className="text-black/55 dark:text-white/55">{n}/{questions.length}</span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-black/[.08] dark:bg-white/[.08]">
-                <div className={`h-full ${isWinner ? "bg-[#546cfa]" : "bg-[#546cfa]/45"}`} style={{ width: `${(n / questions.length) * 100}%` }} />
+                <div className={`h-full ${isWinner ? "bg-[#f2b705]" : "bg-[#546cfa]/45"}`} style={{ width: `${(n / questions.length) * 100}%` }} />
               </div>
             </div>
           );

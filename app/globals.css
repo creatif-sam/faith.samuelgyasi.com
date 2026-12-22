@@ -2546,6 +2546,7 @@ body {
    ══════════════════════════════════════════════════════════════════ */
 .fb-eyebrow, .fa-related-label, .up-next-label, .up-countdown-value,
 .up-hero-reserve-hint, .up-countdown-label,
+.lib-quote-strip cite, .ebook-cat, .video-cat,
 .fb-card-tag, .fb-featured-tag, .fb-toolbar-count strong, .fa-tag, .fa-rc-tag,
 .series-sidebar-header, .bsw-header,
 .fdp .hero-eyebrow, .fdp .s-label, .fdp .bs-eyebrow,
@@ -2570,7 +2571,8 @@ body {
   background: var(--secondary-gold) !important;
 }
 .fdp .bs-btn:not(.ghost), .msp-btn--primary, .up-btn--gold, .up-notify-btn,
-.tm-cta-btn, .fb-filter--active, .eval-btn-submit, .fa-comment-btn {
+.tm-cta-btn, .fb-filter--active, .eval-btn-submit, .fa-comment-btn,
+.lib-tt-follow, .ebook-download-btn, .trp-enroll-btn {
   background: var(--secondary-gold) !important;
   color: var(--on-secondary-gold) !important;
   -webkit-text-fill-color: var(--on-secondary-gold) !important;
@@ -2578,7 +2580,8 @@ body {
   font-weight: 700;
 }
 .fdp .bs-btn:not(.ghost):hover, .msp-btn--primary:hover, .up-btn--gold:hover,
-.up-notify-btn:hover, .tm-cta-btn:hover, .eval-btn-submit:hover, .fa-comment-btn:hover {
+.up-notify-btn:hover, .tm-cta-btn:hover, .eval-btn-submit:hover, .fa-comment-btn:hover,
+.lib-tt-follow:hover, .ebook-download-btn:hover, .trp-enroll-btn:hover {
   background: var(--secondary-gold-hover) !important;
 }
 .fb-filter--active { box-shadow: 0 6px 20px rgba(242,183,5,.25) !important; }
@@ -2626,3 +2629,10 @@ body {
   background: var(--secondary-gold) !important;
   color: var(--on-secondary-gold) !important;
 }
+/* Resources: count badges and card hover */
+.lib-count {
+  color: var(--secondary-gold-text) !important;
+  background: rgba(242,183,5,.1) !important;
+  border-color: rgba(242,183,5,.35) !important;
+}
+.lib-card:hover, .ebook-card:hover, .video-card:hover { border-color: rgba(242,183,5,.4) !important; }
